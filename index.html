@@ -74,6 +74,13 @@
       color: #fff;
     }
 
+    /* Boost vibrancy on short mobile screens where sub-pixel downscaling dims thin glyphs */
+    @media (max-height: 600px) {
+      canvas {
+        filter: brightness(1.42) saturate(1.28);
+      }
+    }
+
     /* Compact icon-only corner bar on short / touch screens so it never covers the banner */
     @media (max-height: 560px), (hover: none) {
       .controls {
@@ -2165,15 +2172,18 @@
 
       const MONO_FONT = getComputedStyle(document.body).getPropertyValue("--mono") || "Consolas, Menlo, monospace";
       let ASCII_FONT = `15px ${MONO_FONT}`;
+      let isCompactScreen = false;
 
       function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const rect = canvas.getBoundingClientRect();
         const vv = window.visualViewport;
-        const vw = Math.max(1, Math.floor(vv ? vv.width : window.innerWidth));
-        const vh = Math.max(1, Math.floor(vv ? vv.height : window.innerHeight));
+        const vw = Math.max(1, Math.round(rect.width || (vv ? vv.width : window.innerWidth)));
+        const vh = Math.max(1, Math.round(rect.height || (vv ? vv.height : window.innerHeight)));
+        isCompactScreen = vh < 600;
 
-        // Render in a crisp logical coordinate space (>= 860 tall) matching the screen's aspect ratio,
-        // then scale seamlessly to the exact visible viewport so NOTHING is ever cut off on mobile!
+        // Render in a crisp logical coordinate space (>= 860 tall) matching the exact rendered canvas box,
+        // then scale uniformly so BOTH normal mode and fullscreen mode fit 100% top-to-bottom!
         const aspectRatio = vw / vh;
         VIEW_H = Math.max(vh, 860);
         VIEW_W = Math.round(VIEW_H * aspectRatio);
@@ -2191,11 +2201,16 @@
         zBuf = new Float32Array(CELLS);
         kindBuf = new Uint8Array(CELLS);
 
-        canvas.width = Math.floor(vw * dpr);
-        canvas.height = Math.floor(vh * dpr);
-        const scaleX = canvas.width / VIEW_W;
-        const scaleY = canvas.height / VIEW_H;
-        ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+        const bufW = Math.max(1, Math.round(vw * dpr));
+        const bufH = Math.max(1, Math.round(vh * dpr));
+        if (canvas.width !== bufW || canvas.height !== bufH) {
+          canvas.width = bufW;
+          canvas.height = bufH;
+        }
+        const uniformScale = Math.min(canvas.width / VIEW_W, canvas.height / VIEW_H);
+        const padX = (canvas.width - VIEW_W * uniformScale) * 0.5;
+        const padY = (canvas.height - VIEW_H * uniformScale) * 0.5;
+        ctx.setTransform(uniformScale, 0, 0, uniformScale, padX, padY);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
@@ -2203,7 +2218,7 @@
         glowCanvas.height = Math.max(1, Math.ceil(vh / 4));
 
         const fontPx = Math.max(4, Math.round(15.5 * scale));
-        ASCII_FONT = `${fontPx}px ${MONO_FONT}`;
+        ASCII_FONT = isCompactScreen ? `700 ${fontPx}px ${MONO_FONT}` : `${fontPx}px ${MONO_FONT}`;
       }
 
       function renderFrame(t) {
@@ -2420,13 +2435,13 @@
         // Draw smooth sub-cell falling & landed interactive gifts crisply on top
         renderSmoothGiftsOnCanvas(t);
 
-        // Soft bloom pass focused on bright lights, star, and gold garland
+        // Soft bloom pass focused on bright lights, star, and gold garland (stronger on mobile to keep glow rich!)
         gCtx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
         gCtx.drawImage(canvas, 0, 0, glowCanvas.width, glowCanvas.height);
         ctx.save();
         ctx.globalCompositeOperation = "screen";
-        ctx.globalAlpha = 0.28;
-        ctx.filter = "blur(6px)";
+        ctx.globalAlpha = isCompactScreen ? 0.56 : 0.28;
+        ctx.filter = isCompactScreen ? "blur(4px)" : "blur(6px)";
         ctx.drawImage(glowCanvas, 0, 0, VIEW_W, VIEW_H);
         ctx.restore();
         ctx.textAlign = "center";
@@ -2586,9 +2601,16 @@
 
       function toggleFullscreen() {
         if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.().catch(() => {});
+          document.documentElement.requestFullscreen?.().then(() => {
+            screen.orientation?.lock?.("landscape").catch(() => {});
+            setTimeout(handleResize, 120);
+            setTimeout(handleResize, 350);
+          }).catch(() => {});
         } else {
-          document.exitFullscreen?.().catch(() => {});
+          document.exitFullscreen?.().then(() => {
+            setTimeout(handleResize, 120);
+            setTimeout(handleResize, 350);
+          }).catch(() => {});
         }
       }
 
@@ -2621,9 +2643,23 @@
         renderFrame(simTime);
       };
       window.addEventListener("resize", handleResize);
-      window.addEventListener("orientationchange", () => setTimeout(handleResize, 120));
+      window.addEventListener("orientationchange", () => {
+        setTimeout(handleResize, 120);
+        setTimeout(handleResize, 350);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        setTimeout(handleResize, 80);
+        setTimeout(handleResize, 280);
+      });
+      document.addEventListener("webkitfullscreenchange", () => {
+        setTimeout(handleResize, 80);
+        setTimeout(handleResize, 280);
+      });
       if (window.visualViewport) {
         window.visualViewport.addEventListener("resize", handleResize);
+      }
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(handleResize).observe(canvas);
       }
 
       resize();
