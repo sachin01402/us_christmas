@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASCII Christmas Tree</title>
+  <style>
+    :root {
+      --bg: #06080e;
+      --dim: #60687a;
+      --sign: #aaa8c4;
+      --accent: #ffc45a;
+      --mono: Consolas, Menlo, "DejaVu Sans Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100vw;
+      height: 100vh;
+      background: var(--bg);
+      color: #d6dce8;
+      font-family: var(--mono);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .controls {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      gap: 6px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 10;
+    }
+
+    body:hover .controls,
+    .controls:focus-within {
+      opacity: 1;
+    }
+
+    .btn {
+      background: rgba(12, 16, 26, 0.82);
+      color: #c5cee0;
+      border: 1px solid #263147;
+      border-radius: 5px;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 5px 10px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Festive ASCII-styled modal card for opened presents */
+    .gift-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 12, 0.70);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 20px;
+    }
+
+    .gift-modal-backdrop.open {
+      display: flex;
+      animation: modalFadeIn 0.2s ease-out;
+    }
+
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .gift-card {
+      position: relative;
+      width: min(460px, 92vw);
+      background: #0a0f1a;
+      border: 2px solid var(--accent);
+      border-radius: 10px;
+      padding: 26px 28px 24px;
+      box-shadow: 0 0 36px rgba(255, 196, 90, 0.22), 0 18px 60px rgba(0, 0, 0, 0.75);
+      color: #e6ebf5;
+      font-family: var(--mono);
+      text-align: center;
+    }
+
+    .gift-card::before {
+      content: "✦";
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0a0f1a;
+      color: var(--accent);
+      padding: 0 10px;
+      font-size: 16px;
+    }
+
+    .gift-close {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: transparent;
+      border: none;
+      color: #8b95ab;
+      font-family: var(--mono);
+      font-size: 18px;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    .gift-close:hover {
+      color: #fff;
+    }
+
+    .gift-badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .gift-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffdf8c;
+      margin-bottom: 14px;
+    }
+
+    .gift-divider {
+      color: #3a4660;
+      font-size: 12px;
+      margin-bottom: 14px;
+      user-select: none;
+    }
+
+    .gift-message {
+      font-size: 14px;
+      line-height: 1.7;
+      color: #d7e0f0;
+      white-space: pre-wrap;
+    }
+
+    .gift-hint {
+      margin-top: 18px;
+      font-size: 11px;
+      color: #6a758c;
+    }
+
+    /* Full-screen "Tap on the screen" start overlay */
+    .start-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(6, 8, 14, 0.38);
+      z-index: 40;
+      cursor: pointer;
+      user-select: none;
+      transition: opacity 0.45s ease;
+    }
+
+    .start-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .start-box {
+      padding: 22px 34px;
+      border: 1px solid rgba(255, 196, 90, 0.55);
+      border-radius: 10px;
+      background: rgba(10, 14, 24, 0.72);
+      backdrop-filter: blur(5px);
+      text-align: center;
+      box-shadow: 0 0 32px rgba(255, 196, 90, 0.14);
+      animation: startPulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes startPulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 26px rgba(255, 196, 90, 0.14);
+      }
+
+      50% {
+        transform: scale(1.03);
+        box-shadow: 0 0 40px rgba(255, 196, 90, 0.30);
+      }
+    }
+
+    .start-title {
+      font-size: clamp(18px, 3vw, 24px);
+      color: #ffdf8c;
+      letter-spacing: 1.5px;
+      margin-bottom: 8px;
+    }
+
+    .start-sub {
+      font-size: clamp(11px, 1.8vw, 13px);
+      color: #b7c2d8;
+      letter-spacing: 0.6px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="start-overlay" id="startOverlay" role="button" tabindex="0" aria-label="Tap on the screen to start">
+    <div class="start-box">
+      <div class="start-title">✦ Tap on the screen ✦</div>
+      <div class="start-sub">to start the animation &amp; music</div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="btnPause" title="Space">Pause</button>
+    <button class="btn" id="btnRestart" title="R">Restart</button>
+    <button class="btn" id="btnShot" title="S">Screenshot</button>
+    <button class="btn" id="btnMusic" title="M">♪ Music</button>
+  </div>
+  <audio id="bgMusic" src="mixkit-holidays-2-691.mp3" loop preload="auto"></audio>
+  <canvas id="canvas"></canvas>
+
+  <div class="gift-modal-backdrop" id="giftModal">
+    <div class="gift-card" role="dialog" aria-modal="true" aria-labelledby="giftTitle">
+      <button class="gift-close" id="giftClose" aria-label="Close message">×</button>
+      <div class="gift-badge">Opened Present</div>
+      <div class="gift-title" id="giftTitle"></div>
+      <div class="gift-divider">─ ─ ─ * ─ ─ ─</div>
+      <div class="gift-message" id="giftMessage"></div>
+      <div class="gift-hint">Click outside or press Esc to close</div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const TAU = Math.PI * 2;
+      const BASE_CW = 9, BASE_CH = 14;
+      const ROWS = 112;
+      const ASPECT = BASE_CH / BASE_CW;
+
+      // Dynamic full-screen grid dimensions (recomputed on resize)
+      let COLS = 120;
+      let CELL_W = BASE_CW;
+      let CELL_H = BASE_CH;
+      let VIEW_W = COLS * CELL_W;
+      let VIEW_H = ROWS * CELL_H;
+      let CELLS = COLS * ROWS;
+
+      let charBuf = new Uint8Array(CELLS);
+      let colR = new Float32Array(CELLS);
+      let colG = new Float32Array(CELLS);
+      let colB = new Float32Array(CELLS);
+      let zBuf = new Float32Array(CELLS);
+      let kindBuf = new Uint8Array(CELLS);
+
+      // Timeline (seconds)
+      const T_GROW = [4.8, 1.0];
+      const T_GARLAND = [5.8, 7.6];
+      const T_BALLS = [7.5, 9.0];
+      const T_LIGHTS = [8.15, 11.5];
+      const T_GIFTS = [10.0, 11.6];
+      const T_STAR = 11.8;
+      const T_SANTA = 13.0;
+      const SANTA_TOW_DURATION = 8.0;  // pulls banner from left to center (13s -> 21s)
+      const T_LAND_START = 26.0;       // descends from upper-right-center sky next to tree
+      const T_LAND_TOUCH = 30.8;       // gold runners touch down on snow with dust puff!
+      const T_SANTA_STEP = 31.4;       // detailed Santa steps out & walks next to tree
+      const T_SANTA_SPEAK = 33.4;      // "Merry Christmas!" speech bubble types out
+
+      // =========================================================================
+      // EDIT YOUR GIFT MESSAGES HERE! (One message per landed clickable present)
+      // =========================================================================
+      const FRIEND_GIFT_MESSAGES = [
+        {
+          title: "Warm Wishes",
+          message: "Merry Christmas, my cutie pie! Thank you for all the laughs, good times, and great memories this year. May your days be merry, bright, filled with all your favorite things and my sexy pics!",
+        },
+        {
+          title: "Cheers to Us",
+          message: "Merry Christmas. Still amazed that out of everyone out there, I got to meet you.",
+        },
+        {
+          title: "For you Only",
+          message: "Made this for you because some people just make the whole year feel lighter. Merry Christmas.",
+        },
+        {
+          title: "Once in a lifetime",
+          message: "Rare friendships are hard to find—especially ones that leave me smiling at my phone like this.",
+        },
+        {
+          title: "Be Careful",
+          message: "eat lots of food but not too much pork or beef so that you dont turn into a pufferfish Hahaha!",
+        },
+      ];
+
+      // State for interactive landed presents
+      const SPECIAL_GIFTS = [
+        { dropOffset: 1.8, landFracX: 0.14, landRow: 98, pal: 0 },
+        { dropOffset: 3.0, landFracX: 0.27, landRow: 103, pal: 1 },
+        { dropOffset: 4.2, landFracX: 0.40, landRow: 97, pal: 2 },
+        { dropOffset: 5.4, landFracX: 0.56, landRow: 105, pal: 3 },
+        { dropOffset: 6.6, landFracX: 0.72, landRow: 99, pal: 0 },
+      ];
+      const LAND_GIFT_FALL_DUR = 3.2;
+      const openedGifts = new Set();
+      const giftOpenTime = new Map(); // giftIdx -> simTime when clicked (for sparkle burst)
+      let hoveredGiftIdx = -1;
+      let giftHitBoxes = [];          // updated each frame: [{ idx, x0, y0, x1, y1 }]
+
+      // Geometry
+      const GROUND = 0.0;
+      const Y0 = 0.28;
+      const Y1 = 2.65;
+      const ROT_SPEED = 0.31; // rad/s (~17.76 deg/s)
+      const CAM_Z = 5.3;
+      const CAM_Y = 1.26;
+      const FOCAL = 2.15;
+
+      // Palette (0..1) — deeper pine green so bright gold/red/silver decorations pop clearly
+      const WHITE = [0.96, 0.98, 1.00];
+      const TRUNK = [0.44, 0.27, 0.14];
+      const GOLD = [1.00, 0.85, 0.22];
+      const GOLD_HOT = [1.00, 0.96, 0.62];
+      const BAUBLE_GOLD = [1.00, 0.78, 0.16];
+      const RED = [1.00, 0.16, 0.20];
+      const BLUE_BOX = [0.20, 0.44, 0.98];
+      const GREEN_BOX = [0.16, 0.76, 0.34];
+      const WHITE_BOX = [0.80, 0.85, 0.92];
+      const SILVER = [0.86, 0.92, 1.00];
+      const WARM = [1.00, 0.88, 0.50];
+      const WARM_WHITE = [1.00, 0.98, 0.86];
+
+      // Part kind IDs
+      const NEEDLE = 1, SNOW_TIP = 2, TINSEL = 3, BALL = 4, LIGHT = 5, GIFT = 6, RIBBON = 7;
+
+      // Distinct ASCII glyph sets per part so decorations stand out clearly on lush pine foliage
+      const NEEDLE_RAMP = " .,:;-~=+x%#&";
+      const TINSEL_RAMP = "~=o*#@";
+      const BALL_RAMP = "ooO0@";
+      const LIGHT_RAMP = "+*o";
+      const GIFT_RAMP = ".,:+=#";
+      const RIBBON_RAMP = "=#*";
+
+      function toCodes(str) {
+        const arr = new Uint8Array(str.length);
+        for (let i = 0; i < str.length; i++) arr[i] = str.charCodeAt(i);
+        return arr;
+      }
+
+      const RAMPS = {
+        [NEEDLE]: toCodes(NEEDLE_RAMP),
+        [SNOW_TIP]: toCodes(" .:*#"),
+        [TINSEL]: toCodes(TINSEL_RAMP),
+        [BALL]: toCodes(BALL_RAMP),
+        [LIGHT]: toCodes(LIGHT_RAMP),
+        [GIFT]: toCodes(GIFT_RAMP),
+        [RIBBON]: toCodes(RIBBON_RAMP),
+      };
+
+      // Seeded PRNG (mulberry32)
+      function createRng(seed) {
+        let a = seed >>> 0;
+        let spare = null;
+        const rand = () => {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const uniform = (lo, hi) => lo + (hi - lo) * rand();
+        const normal = () => {
+          if (spare !== null) { const s = spare; spare = null; return s; }
+          let u = 0, v = 0;
+          while (u === 0) u = rand();
+          while (v === 0) v = rand();
+          const m = Math.sqrt(-2.0 * Math.log(u));
+          spare = m * Math.sin(TAU * v);
+          return m * Math.cos(TAU * v);
+        };
+        return { rand, uniform, normal };
+      }
+
+      function clip(x, lo, hi) { return x < lo ? lo : x > hi ? hi : x; }
+      function smooth(x, edge = 0.35) {
+        const u = clip(x / edge, 0, 1);
+        return u * u * (3 - 2 * u);
+      }
+      function envelope(y) {
+        const u = clip((y - Y0) / (Y1 - Y0), 0, 1);
+        return 0.02 + 1.02 * Math.pow(1 - u, 0.92);
+      }
+      function growTime(y) {
+        return T_GROW[0] + (T_GROW[1] - T_GROW[0]) * clip((y - GROUND) / (Y1 - GROUND), 0, 1);
+      }
+      function unit3(x, y, z) {
+        const l = Math.hypot(x, y, z) || 1e-8;
+        return [x / l, y / l, z / l];
+      }
+      function fibSphere(n) {
+        const out = new Float32Array(n * 3);
+        for (let k = 0; k < n; k++) {
+          const y = 1 - (2 * (k + 0.5)) / n;
+          const r = Math.sqrt(Math.max(0, 1 - y * y));
+          const phi = k * 2.399963229728653;
+          out[k * 3] = Math.cos(phi) * r;
+          out[k * 3 + 1] = y;
+          out[k * 3 + 2] = Math.sin(phi) * r;
+        }
+        return out;
+      }
+
+      function projectPoint(x, y, z) {
+        const dz = Math.max(CAM_Z - z, 0.4);
+        const scale = FOCAL / dz;
+        const sx = COLS * 0.5 + x * scale * (ROWS * 0.45) * ASPECT;
+        const sy = ROWS * 0.62 - (y - CAM_Y) * scale * (ROWS * 0.45);
+        return [sx, sy, dz];
+      }
+
+      // Build 3D point cloud in flat typed arrays
+      function buildTree() {
+        const rng = createRng(7);
+        const px = [], py = [], pz = [];
+        const nx = [], ny = [], nz = [];
+        const cr = [], cg = [], cb = [];
+        const kind = [], t0 = [], base = [], phase = [];
+        const tips = [];
+
+        function push(x, y, z, vx, vy, vz, r, g, b, k, tt, bs, ph) {
+          px.push(x); py.push(y); pz.push(z);
+          nx.push(vx); ny.push(vy); nz.push(vz);
+          cr.push(r); cg.push(g); cb.push(b);
+          kind.push(k); t0.push(tt); base.push(bs); phase.push(ph);
+        }
+
+        // 1. Needles: 24 whorls of drooping branches (lush, fuller evergreen silhouette)
+        const whorls = 24;
+        for (let i = 0; i < whorls; i++) {
+          const y = (Y0 + 0.02) + ((Y1 - 0.06) - (Y0 + 0.02)) * (i / (whorls - 1));
+          const u = (y - Y0) / (Y1 - Y0);
+          const R = envelope(y) + 0.04;
+          const nb = Math.floor(7 + 13 * (1 - u));
+          for (let b = 0; b < nb; b++) {
+            const a = (TAU * (b + 0.5 * rng.rand())) / nb + i * 0.77;
+            const L = R * rng.uniform(0.84, 1.04);
+            const n = Math.floor(40 + 360 * L);
+            const dx = Math.cos(a), dz = Math.sin(a);
+            const sx = -Math.sin(a), sz = Math.cos(a);
+            const gt = growTime(y);
+            for (let j = 0; j < n; j++) {
+              const s = Math.pow(rng.rand(), 0.65);
+              const spread = (0.022 + 0.08 * s) * rng.normal();
+              const sl = s * L;
+              const x = dx * sl + sx * spread;
+              const z = dz * sl + sz * spread;
+              const yy = y + 0.06 * sl - 0.20 * sl * sl + 0.012 * rng.normal();
+              const [vx, vy, vz] = unit3(
+                dx * 0.75 + 0.3 * rng.normal(),
+                0.55 + 0.3 * rng.normal(),
+                dz * 0.75 + 0.3 * rng.normal()
+              );
+              const ao = (0.32 + 0.68 * Math.pow(s, 1.25)) * rng.uniform(0.78, 1.1);
+              const isSnow = s > 0.58 && rng.rand() < 0.05 * s && vy > 0.55;
+              if (isSnow) {
+                push(x, yy, z, vx, vy, vz, WHITE[0], WHITE[1], WHITE[2], SNOW_TIP, gt + 0.45 * s, 0.90, 0);
+              } else {
+                const rr = 0.09 + 0.11 * rng.rand();
+                const gg = 0.46 + 0.36 * rng.rand();
+                const bb = 0.17 + 0.13 * rng.rand();
+                push(x, yy, z, vx, vy, vz, rr, gg, bb, NEEDLE, gt + 0.45 * s, ao, 0);
+              }
+            }
+            const tl = 0.96 * L;
+            tips.push([dx * tl, y + 0.06 * tl - 0.20 * tl * tl, dz * tl]);
+          }
+        }
+
+        // 2. Dark inner cone so nothing shows through the branches
+        for (let i = 0; i < 8500; i++) {
+          const y = Y0 + (Y1 - 0.1 - Y0) * rng.rand();
+          const phi = rng.rand() * TAU;
+          const r = 0.62 * envelope(y);
+          const [vx, vy, vz] = unit3(Math.cos(phi), 0.3, Math.sin(phi));
+          push(Math.cos(phi) * r, y, Math.sin(phi) * r, vx, vy, vz, 0.07, 0.34, 0.13, NEEDLE, growTime(y), 0.72, 0);
+        }
+
+        // 3. Trunk
+        for (let i = 0; i < 1800; i++) {
+          const y = GROUND + rng.rand() * (Y0 + 0.1 - GROUND);
+          const phi = rng.rand() * TAU;
+          const cx = Math.cos(phi), cz = Math.sin(phi);
+          const bark = 0.75 + 0.25 * Math.sign(Math.sin(phi * 30 + y * 5));
+          push(cx * 0.085, y, cz * 0.085, cx, 0, cz, TRUNK[0] * bark, TRUNK[1] * bark, TRUNK[2] * bark, GIFT, growTime(y), 0.85, 0);
+        }
+
+        // 4. Tinsel garland spiral — sleek, graceful golden ribbon with clean breathing room below the top peak
+        const gN = 3200;
+        const turns = 3.6;
+        const garlandHeight = Y1 - Y0 - 0.54;
+        function garlandY(u) {
+          return Y0 + 0.16 + garlandHeight * u;
+        }
+        function garlandSwag(ag) {
+          return -0.075 * Math.abs(Math.sin(ag * 2.5));
+        }
+        for (let i = 0; i < gN; i++) {
+          const u = i / (gN - 1);
+          const yg = garlandY(u);
+          const ag = TAU * turns * u + 0.9;
+          const swag = garlandSwag(ag);
+          const rg = envelope(yg) * 1.06 + 0.065;
+          const lx = Math.cos(ag) * rg, ly = yg + swag, lz = Math.sin(ag) * rg;
+          const tt = T_GARLAND[0] + u * (T_GARLAND[1] - T_GARLAND[0]);
+          // Taper garland thickness slightly toward the narrow top so it never crowds
+          const jitter = 0.008 + 0.005 * (1 - u);
+          const passes = u > 0.72 ? 3 : 4;
+          for (let p = 0; p < passes; p++) {
+            const [vx, vy, vz] = unit3(
+              Math.cos(ag) + 0.35 * rng.normal(),
+              0.35 + 0.35 * rng.normal(),
+              Math.sin(ag) + 0.35 * rng.normal()
+            );
+            const isSpark = p === 0 && rng.rand() < 0.22;
+            const c = isSpark ? GOLD_HOT : GOLD;
+            push(
+              lx + jitter * rng.normal(),
+              ly + jitter * rng.normal(),
+              lz + jitter * rng.normal(),
+              vx, vy, vz,
+              c[0], c[1], c[2],
+              TINSEL, tt, 1.0, rng.rand() * TAU
+            );
+          }
+        }
+
+        // 5. Baubles: distributed by cone surface area so the narrow top never gets crowded,
+        // and nudged clear of the golden garland ribbon so ornaments & garland don't collide
+        const sphere = fibSphere(220);
+        const baubleList = [];
+        for (let k = 0; k < 34; k++) {
+          const frac = Math.min(0.99, (k + 0.3 + 0.4 * rng.rand()) / 34);
+          const u = (1 - Math.sqrt(1 - frac * 0.94)) * 0.92;
+          let y = Y0 + 0.12 + u * (Y1 - Y0 - 0.56);
+          const a = k * 2.39996 + rng.rand() * 0.4;
+
+          // Nudge slightly vertically if landing directly on a nearby garland swag
+          for (let turnCheck = -1; turnCheck <= 4; turnCheck++) {
+            const uG = ((a - 0.9) + turnCheck * TAU) / (TAU * turns);
+            if (uG < 0 || uG > 1) continue;
+            const gY = garlandY(uG) + garlandSwag(a);
+            const dy = y - gY;
+            if (Math.abs(dy) < 0.11) {
+              y = dy >= 0 ? gY + 0.115 : gY - 0.115;
+              y = clip(y, Y0 + 0.12, Y1 - 0.48);
+              break;
+            }
+          }
+
+          const env = envelope(y) * 1.05 + 0.06;
+          const cx = Math.cos(a) * env, cy = y - 0.02, cz = Math.sin(a) * env;
+          const rad = 0.042 + 0.032 * (1 - u);
+          const col = k % 2 === 0 ? RED : (k % 7 === 1 ? SILVER : BAUBLE_GOLD);
+          const tt = T_BALLS[0] + rng.rand() * (T_BALLS[1] - T_BALLS[0]);
+          baubleList.push([cx, cy, cz, rad]);
+          for (let s = 0; s < 220; s++) {
+            const sx = sphere[s * 3], sy = sphere[s * 3 + 1], sz = sphere[s * 3 + 2];
+            push(cx + sx * rad, cy + sy * rad, cz + sz * rad, sx, sy, sz, col[0], col[1], col[2], BALL, tt, 1.0, k * 0.37);
+          }
+        }
+
+        // 6. Fairy lights: skip tips sitting right inside a bauble or right beneath the star
+        const validTips = tips.filter((tip) => {
+          if (tip[1] > Y1 - 0.24) return false;
+          for (let b = 0; b < baubleList.length; b++) {
+            const bb = baubleList[b];
+            const dist = Math.hypot(tip[0] - bb[0], tip[1] - bb[1], tip[2] - bb[2]);
+            if (dist < bb[3] + 0.065) return false;
+          }
+          return true;
+        });
+        const indices = validTips.map((_, i) => i);
+        for (let i = indices.length - 1; i > 0; i--) {
+          const j = Math.floor(rng.rand() * (i + 1));
+          const tmp = indices[i]; indices[i] = indices[j]; indices[j] = tmp;
+        }
+        const pickCount = Math.min(170, validTips.length);
+        const bulb = fibSphere(18);
+        const lightTimes = [];
+        for (let i = 0; i < pickCount; i++) {
+          lightTimes.push(T_LIGHTS[0] + (i / Math.max(1, pickCount - 1)) * (T_LIGHTS[1] - T_LIGHTS[0]));
+        }
+        for (let i = lightTimes.length - 1; i > 0; i--) {
+          const j = Math.floor(rng.rand() * (i + 1));
+          const tmp = lightTimes[i]; lightTimes[i] = lightTimes[j]; lightTimes[j] = tmp;
+        }
+        const lightStartTimes = new Float32Array(pickCount);
+        for (let i = 0; i < pickCount; i++) {
+          const tip = validTips[indices[i]];
+          const col = rng.rand() < 0.72 ? WARM : WARM_WHITE;
+          const tt = lightTimes[i];
+          const ph = rng.rand() * TAU;
+          lightStartTimes[i] = tt;
+          for (let s = 0; s < 18; s++) {
+            const sx = bulb[s * 3], sy = bulb[s * 3 + 1], sz = bulb[s * 3 + 2];
+            push(tip[0] * 1.04 + sx * 0.025, tip[1] + sy * 0.025, tip[2] * 1.04 + sz * 0.025, sx, sy, sz, col[0], col[1], col[2], LIGHT, tt, 1.0, ph);
+          }
+        }
+
+        // 7. Presents: 6 dense wrapped boxes with crisp crossed ribbons & bows
+        const gifts = [
+          [0.3, 1.15, 0.30, 0.24, 0.28, 0.4, RED, GOLD],
+          [1.5, 1.20, 0.26, 0.30, 0.24, 0.9, BLUE_BOX, GOLD],
+          [2.6, 1.13, 0.34, 0.18, 0.26, 1.8, GOLD, RED],
+          [3.7, 1.20, 0.24, 0.26, 0.24, 0.5, WHITE_BOX, RED],
+          [4.7, 1.15, 0.30, 0.22, 0.30, 0.1, GREEN_BOX, RED],
+          [5.6, 1.24, 0.22, 0.26, 0.26, 0.8, RED, WHITE],
+        ];
+        const loop = fibSphere(96);
+        const faceNormals = [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
+        for (let gi = 0; gi < gifts.length; gi++) {
+          const [a, dist, w, h, d, rot, body, rib] = gifts[gi];
+          const areas = [w * d, h * d, h * d, h * w, h * w];
+          const total = areas[0] + areas[1] + areas[2] + areas[3] + areas[4];
+          const m = Math.floor(9500 * total);
+          const ca = Math.cos(rot), sa = Math.sin(rot);
+          const ox = Math.cos(a) * dist, oz = Math.sin(a) * dist;
+          const tt = T_GIFTS[0] + (gi / gifts.length) * (T_GIFTS[1] - T_GIFTS[0]);
+          for (let i = 0; i < m; i++) {
+            let r = rng.rand() * total;
+            let face = 0;
+            while (face < 4 && r > areas[face]) { r -= areas[face]; face++; }
+            const fa = rng.rand() - 0.5, fb = rng.rand() - 0.5;
+            let lx, ly, lz;
+            if (face === 0) { lx = fa * w; ly = h; lz = fb * d; }
+            else if (face === 1) { lx = w * 0.5; ly = (fb + 0.5) * h; lz = fa * d; }
+            else if (face === 2) { lx = -w * 0.5; ly = (fb + 0.5) * h; lz = fa * d; }
+            else if (face === 3) { lx = fa * w; ly = (fb + 0.5) * h; lz = d * 0.5; }
+            else { lx = fa * w; ly = (fb + 0.5) * h; lz = -d * 0.5; }
+
+            const onX = Math.abs(lx) < 0.025;
+            const onZ = Math.abs(lz) < 0.025;
+            const isRib = face === 0 ? (onX || onZ) : (face <= 2 ? onZ : onX);
+            const col = isRib ? rib : body;
+            const fn = faceNormals[face];
+            const rx = lx * ca - lz * sa + ox;
+            const rz = lx * sa + lz * ca + oz;
+            const vx = fn[0] * ca - fn[2] * sa;
+            const vz = fn[0] * sa + fn[2] * ca;
+            push(rx, GROUND + ly, rz, vx, fn[1], vz, col[0], col[1], col[2], isRib ? RIBBON : GIFT, tt, isRib ? 1.0 : 0.90, 0);
+          }
+          // Bow loops
+          for (const sgn of [-1, 1]) {
+            for (let s = 0; s < 96; s++) {
+              const sx = loop[s * 3], sy = loop[s * 3 + 1], sz = loop[s * 3 + 2];
+              const lx = sx * 0.048 + sgn * 0.042;
+              const ly = sy * 0.032 + h + 0.032;
+              const lz = sz * 0.032;
+              const rx = lx * ca - lz * sa + ox;
+              const rz = lx * sa + lz * ca + oz;
+              push(rx, GROUND + ly, rz, sx, sy, sz, rib[0], rib[1], rib[2], RIBBON, tt + 0.15, 1.0, 0);
+            }
+          }
+        }
+
+        return {
+          count: px.length,
+          px: new Float32Array(px),
+          py: new Float32Array(py),
+          pz: new Float32Array(pz),
+          nx: new Float32Array(nx),
+          ny: new Float32Array(ny),
+          nz: new Float32Array(nz),
+          cr: new Float32Array(cr),
+          cg: new Float32Array(cg),
+          cb: new Float32Array(cb),
+          kind: new Uint8Array(kind),
+          t0: new Float32Array(t0),
+          base: new Float32Array(base),
+          phase: new Float32Array(phase),
+          lightStartTimes,
+        };
+      }
+
+      // Ambient sky stars & falling snow stored normalized (0..1) so they seamlessly fill any viewport width
+      function buildAmbient() {
+        const rng = createRng(42);
+        const stars = [];
+        for (let i = 0; i < 420; i++) {
+          stars.push({
+            u: rng.rand(),
+            v: rng.rand() * 0.60,
+            phase: rng.rand() * TAU,
+            speed: rng.uniform(0.8, 2.8),
+            big: rng.rand() < 0.22,
+          });
+        }
+        const snow = [];
+        for (let i = 0; i < 240; i++) {
+          snow.push({
+            u: rng.rand(),
+            v: rng.rand(),
+            vy: rng.uniform(0.025, 0.085),
+            sway: rng.uniform(0.4, 1.6),
+            phase: rng.rand() * TAU,
+            bright: rng.uniform(0.32, 0.92),
+          });
+        }
+        return { stars, snow };
+      }
+
+      function put(r, c, chCode, rr, gg, bb, power = 1, kindId = 0) {
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+        const i = r * COLS + c;
+        charBuf[i] = chCode;
+        colR[i] = clip(rr * power, 0, 1);
+        colG[i] = clip(gg * power, 0, 1);
+        colB[i] = clip(bb * power, 0, 1);
+        kindBuf[i] = kindId;
+      }
+
+      function pointInPoly(px, py, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i][0], yi = poly[i][1];
+          const xj = poly[j][0], yj = poly[j][1];
+          if (((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi)) {
+            inside = !inside;
+          }
+        }
+        return inside;
+      }
+
+      function drawStar(cx, cy, size, t, power, flash) {
+        // Lively multi-frequency twinkle + crisp white peak glints
+        const twA = 0.5 + 0.5 * Math.sin(t * 7.2);
+        const twB = 0.5 + 0.5 * Math.sin(t * 13.7 + 1.1);
+        const glint = Math.pow(twA * twB, 1.8);
+        const sparkle = Math.min(1, flash + glint * 0.72);
+
+        const tr = GOLD[0] + (1 - GOLD[0]) * sparkle;
+        const tg = GOLD[1] + (1 - GOLD[1]) * sparkle;
+        const tb = GOLD[2] + (1 - GOLD[2]) * sparkle;
+        const pwr = power * (0.78 + 0.52 * twA + 0.35 * glint + 1.5 * flash);
+        const rayChars = ["-", "|", "/", "\\"];
+        const rayMap = [0, 2, 1, 3];
+
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * TAU) / 8 + 0.12 * Math.sin(t * 0.9);
+          if (Math.sin(ang) < -0.3) continue;
+          const rayPulse = 0.55 + 0.65 * (0.5 + 0.5 * Math.sin(t * 8.5 + k * 1.9));
+          const reach = size * (1.85 + 0.95 * rayPulse) * (k % 2 === 0 ? 1.0 : 0.72);
+          const deg = ((ang * 180) / Math.PI) % 180;
+          const normDeg = deg < 0 ? deg + 180 : deg;
+          const ch = rayChars[rayMap[Math.round(normDeg / 45) % 4]].charCodeAt(0);
+          let lastX = -999, lastY = -999;
+          for (let s = size * 1.05; s < reach; s += 0.35) {
+            const y = Math.round(cy - Math.sin(ang) * s);
+            const x = Math.round(cx + Math.cos(ang) * s * ASPECT);
+            if (x === lastX && y === lastY) continue;
+            lastX = x; lastY = y;
+            if (y >= 0 && y < ROWS && x >= 0 && x < COLS) {
+              const i = y * COLS + x;
+              const maxC = Math.max(colR[i], colG[i], colB[i]);
+              if (maxC < 0.72) {
+                const tipF = 1 - s / reach;
+                const useTipStar = tipF < 0.28 && rayPulse > 0.85;
+                const colT = useTipStar ? WHITE : [tr, tg, tb];
+                put(y, x, useTipStar ? chStar : ch, colT[0], colT[1], colT[2], pwr * (0.95 * tipF + (useTipStar ? 0.4 : 0)), TINSEL);
+              }
+            }
+          }
+        }
+
+        const poly = [];
+        for (let k = 0; k < 10; k++) {
+          const ang = Math.PI * 0.5 + (k * TAU) / 10;
+          const r = size * (k % 2 === 0 ? 1.0 : 0.42);
+          poly.push([cx + Math.cos(ang) * r * ASPECT, cy - Math.sin(ang) * r]);
+        }
+        const padX = Math.ceil(size * ASPECT) + 2;
+        const padY = Math.ceil(size) + 2;
+        const x0 = Math.max(0, Math.floor(cx) - padX);
+        const x1 = Math.min(COLS, Math.floor(cx) + padX + 1);
+        const y0 = Math.max(0, Math.floor(cy) - padY);
+        const y1 = Math.min(ROWS, Math.floor(cy) + padY + 1);
+        const starGlyphs = [chStar, "#".charCodeAt(0), chPlus, "o".charCodeAt(0)];
+        const phaseShift = Math.floor(t * 9);
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            if (pointInPoly(x, y, poly)) {
+              const idxG = (x + y + phaseShift) % 4;
+              const cellTw = 0.82 + 0.38 * Math.sin(t * 11 + x * 1.7 + y * 2.3);
+              const coreHot = Math.hypot((x - cx) / ASPECT, y - cy) < size * 0.42 && glint > 0.35;
+              const cc = coreHot ? WHITE : [tr, tg, tb];
+              put(y, x, coreHot ? chStar : starGlyphs[idxG], cc[0], cc[1], cc[2], pwr * cellTw, LIGHT);
+            }
+          }
+        }
+
+        // Extra twinkling diamond halo sparks popping around the star
+        for (let k = 0; k < 6; k++) {
+          const sparkTw = Math.sin(t * 6.5 + k * 2.1);
+          if (sparkTw < 0.35) continue;
+          const a = k * (TAU / 6) + t * 0.25;
+          const rad = size * (1.7 + 0.7 * sparkTw);
+          const sy = Math.round(cy - Math.sin(a) * rad);
+          const sx = Math.round(cx + Math.cos(a) * rad * ASPECT);
+          if (sy >= 0 && sy < ROWS && sx >= 0 && sx < COLS && charBuf[sy * COLS + sx] === 0) {
+            put(sy, sx, sparkTw > 0.78 ? chStar : chPlus, WHITE[0], WHITE[1], WHITE[2], sparkTw * power * 0.95, LIGHT);
+          }
+        }
+      }
+
+      // Bold 7-row-tall ASCII block font for the grand sky banner behind Santa's sleigh
+      const BLOCK_FONT = {
+        M: ["#   #", "## ##", "# # #", "# # #", "#   #", "#   #", "#   #"],
+        E: ["####", "#   ", "#   ", "### ", "#   ", "#   ", "####"],
+        R: ["#### ", "#   #", "#   #", "#### ", "# #  ", "#  # ", "#   #"],
+        Y: ["#   #", "#   #", " # # ", "  #  ", "  #  ", "  #  ", "  #  "],
+        C: [" ####", "#    ", "#    ", "#    ", "#    ", "#    ", " ####"],
+        H: ["#   #", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"],
+        I: ["###", " # ", " # ", " # ", " # ", " # ", "###"],
+        S: [" ####", "#    ", "#    ", " ### ", "    #", "    #", "#### "],
+        T: ["#####", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "  #  "],
+        A: [" ### ", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"],
+        " ": ["   ", "   ", "   ", "   ", "   ", "   ", "   "],
+      };
+
+      function buildBannerLines(text) {
+        const height = 7;
+        const rows = Array(height).fill("");
+        let merryEnd = 0;
+        let passedSpace = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (ch === " ") passedSpace = true;
+          const glyph = BLOCK_FONT[ch] || BLOCK_FONT[" "];
+          for (let r = 0; r < height; r++) {
+            rows[r] += glyph[r] + (i < text.length - 1 ? " " : "");
+          }
+          if (!passedSpace) merryEnd = rows[0].length;
+        }
+        return { rows, height, width: rows[0].length, merryEnd };
+      }
+
+      const SKY_BANNER = buildBannerLines("MERRY CHRISTMAS");
+
+      // Clean continuous line helper for ropes & reins (no broken segments)
+      function drawLine(r0, c0, r1, c1, chCode, rgb, power = 0.9, kindId = TINSEL) {
+        const steps = Math.max(1, Math.abs(r1 - r0), Math.abs(c1 - c0));
+        let lastR = -999, lastC = -999;
+        for (let s = 0; s <= steps; s++) {
+          const f = s / steps;
+          const r = Math.round(r0 + (r1 - r0) * f);
+          const c = Math.round(c0 + (c1 - c0) * f);
+          if (r === lastR && c === lastC) continue;
+          lastR = r; lastC = c;
+          put(r, c, chCode, rgb[0], rgb[1], rgb[2], power, kindId);
+        }
+      }
+
+      // Detailed 14-row Santa + overflowing toy sack + grand sweeping curved sleigh (38 cols, facing RIGHT)
+      const SLEIGH_ART = [
+        "           **___                      ",
+        "            \\####\\                    ",
+        "             /#####\\                  ",
+        "            @@@@@@@@@                 ",
+        "  _==_      |:. o  >)                 ",
+        " [#|#]     (@@@@@@@@@)                ",
+        " /TTT\\    /###@@@@@@@\\                ",
+        "(TTTTT)  /####@@@@@###==@==)          ",
+        " \\TTT/__/####===###[=]##\\             ",
+        "  \\____/#################\\       _/)  ",
+        "   \\########################\\___/ /   ",
+        "    `==========================='/    ",
+        "       ||                  ||         ",
+        "  `=============================__/'  ",
+      ];
+      // Color mask: R=red, D=deep maroon, W=white, P=peach face, K=charcoal belt/eye,
+      //             Y=gold, G=green gift, B=blue gift, T=burlap toy sack
+      const SLEIGH_COL = [
+        "           WWRRR                      ",
+        "            RRRRRR                    ",
+        "             RRRRRRR                  ",
+        "            WWWWWWWWW                 ",
+        "  GYBG      WWPPKPPRW                 ",
+        " GBYBG     WWWWWWWWWWW                ",
+        " TTTTT    RRRRWWWWWWWR                ",
+        "TTTTTTT  RRRRRWWWWWRRRRRWRRR          ",
+        " TTTTTDDRRRRRKKKRRRYYYRRD             ",
+        "  DDDDDDRRRRRRRRRRRRRRRRRR       YYY  ",
+        "   DDDDDDDDDDDDDDDDDDDDDDDDDDYYYYYY   ",
+        "    YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY    ",
+        "       YY                  YY         ",
+        "  YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY  ",
+      ];
+      const FACE_COL = [1.00, 0.80, 0.66];
+      const DEEP_RED = [0.74, 0.10, 0.14];
+      const BELT_COL = [0.46, 0.48, 0.56];
+      const SACK_COL = [0.80, 0.58, 0.34];
+
+      // Larger, prouder 9-row galloping reindeer (20 cols, facing RIGHT)
+      const REINDEER_A = [
+        "             \\  / / ",
+        "              \\|/   ",
+        "               |/o> ",
+        "              // \\  ",
+        "  ~_________ //     ",
+        "   \\##########/     ",
+        "    \\########/      ",
+        "    //      \\\\      ",
+        "   //        \\\\     ",
+      ];
+      const REINDEER_B = [
+        "             \\  / / ",
+        "              \\|/   ",
+        "               |/o> ",
+        "              // \\  ",
+        "  ~_________ //     ",
+        "   \\##########/     ",
+        "    \\########/      ",
+        "      \\\\  //        ",
+        "       '  '         ",
+      ];
+
+      const REINDEER_COL = [0.80, 0.53, 0.30];
+      const ANTLER_COL = [0.95, 0.82, 0.56];
+      const HOOF_COL = [0.50, 0.36, 0.24];
+
+      // 5 special gifts: larger, more detailed 11x6 wrapped presents with smooth sub-cell falling physics!
+      const CLOSED_GIFT_ART = [
+        "  .==o==.  ",
+        " (__/v\\__) ",
+        ".----+----.",
+        "|####|####|",
+        "|####+####|",
+        "`----+----'",
+      ];
+      const OPEN_GIFT_ART = [
+        " . * | * . ",
+        "  `\\ | /'  ",
+        " .---'---. ",
+        "|#### ####|",
+        "|####+####|",
+        "`----+----'",
+      ];
+      const MINI_GIFT_ART = [
+        "  _v_  ",
+        ".--+--.",
+        "|##|##|",
+        "`--+--'",
+      ];
+
+      // Queue of sub-cell smooth-rendered gifts drawn directly onto the canvas (zero row-snap jitter!)
+      let smoothAmbientGifts = [];
+      let smoothSpecialGifts = [];
+
+      function drawSpecialGifts(t, elapsed, getSleighPos) {
+        giftHitBoxes = [];
+        smoothSpecialGifts = [];
+        const center = Math.floor(COLS * 0.5);
+        const leftBound = 6;
+        const rightBound = Math.max(leftBound + 48, center - 50); // spacious open snow left of tree!
+        const spanW = rightBound - leftBound;
+        const offsetX = (VIEW_W - COLS * CELL_W) * 0.5;
+
+        for (let i = 0; i < SPECIAL_GIFTS.length; i++) {
+          const g = SPECIAL_GIFTS[i];
+          if (elapsed < g.dropOffset) continue;
+
+          const sp = getSleighPos(g.dropOffset);
+          const startX = sp.x + 2;
+          const startY = sp.y + 8;
+
+          let targetC;
+          if (i < 4) {
+            targetC = leftBound + (i / 3) * Math.max(36, spanW - 14);
+          } else {
+            targetC = Math.max(leftBound + 6, center - 44);
+          }
+          const targetR = (i === 4 ? 104 : g.landRow) - 1;
+          const age = elapsed - g.dropOffset;
+          const p = clip(age / LAND_GIFT_FALL_DUR, 0, 1);
+          const landed = p >= 1;
+
+          let gx, gy;
+          if (!landed) {
+            // Silky smooth cubic ease + gentle decaying air-sway (sub-cell floats!)
+            const easeX = 1 - Math.pow(1 - p, 2.2);
+            const easeY = p * p * (2.4 - 1.4 * p);
+            const sway = Math.sin(age * 2.6 + i * 1.7) * 3.0 * Math.sin(p * Math.PI);
+            gx = startX + (targetC - startX) * easeX + sway;
+            gy = startY + (targetR - startY) * easeY;
+          } else {
+            // Smooth damped bounce on touchdown, then rests softly on the snow
+            const s = age - LAND_GIFT_FALL_DUR;
+            const bounce = s < 1.2 ? Math.abs(Math.sin(s * 8.5)) * Math.exp(-s * 4.0) * 2.2 : 0;
+            gx = targetC;
+            gy = targetR - bounce;
+          }
+
+          const [boxCol, ribCol] = GIFT_PALETTES[g.pal % GIFT_PALETTES.length];
+          const isOpened = openedGifts.has(i);
+          const isHovered = landed && hoveredGiftIdx === i;
+
+          // Subtle soft shadow on the snow under each gift
+          const shadowAlpha = landed ? 0.55 : clip(p * 0.45, 0, 0.45);
+          smoothSpecialGifts.push({
+            idx: i, gx, gy, targetR, boxCol, ribCol, isOpened, isHovered, landed,
+            age, p, shadowAlpha,
+          });
+
+          // Soft sparkle burst on touchdown & when clicked open (grid layer)
+          if (landed) {
+            const settleAge = age - LAND_GIFT_FALL_DUR;
+            if (settleAge < 0.9) {
+              const f = 1 - settleAge / 0.9;
+              for (let k = 0; k < 8; k++) {
+                const a = (k * TAU) / 8 + 0.2;
+                put(
+                  Math.round(targetR + 5 + Math.sin(a) * (0.8 + settleAge * 2.5)),
+                  Math.round(targetC + 5 + Math.cos(a) * (1.2 + settleAge * 6.5)),
+                  chStar, GOLD_HOT[0], GOLD_HOT[1], GOLD_HOT[2], f, LIGHT
+                );
+              }
+            }
+            const openAt = giftOpenTime.get(i);
+            if (openAt !== undefined) {
+              const oa = t - openAt;
+              if (oa >= 0 && oa < 1.2) {
+                const f = 1 - oa / 1.2;
+                for (let k = 0; k < 12; k++) {
+                  const a = (k * TAU) / 12 + 0.4;
+                  put(
+                    Math.round(targetR + 2 + Math.sin(a) * (1 + oa * 5.8) - oa * 1.8),
+                    Math.round(targetC + 5 + Math.cos(a) * (1 + oa * 9.5)),
+                    k % 2 === 0 ? chStar : chPlus, GOLD_HOT[0], GOLD_HOT[1], GOLD_HOT[2], f * 1.25, LIGHT
+                  );
+                }
+              }
+            }
+
+            // Register generous clickable pixel bounding box (includes gift + "click me" tag)
+            const x0 = offsetX + (targetC - 1) * CELL_W;
+            const x1 = offsetX + (targetC + 12) * CELL_W;
+            const y0 = (targetR - 3) * CELL_H;
+            const y1 = (targetR + 7) * CELL_H;
+            giftHitBoxes.push({ idx: i, x0, y0, x1, y1 });
+          }
+        }
+      }
+
+      // Deterministic schedule of detailed ambient gift boxes falling smoothly out of Santa's sleigh
+      const GIFT_PALETTES = [
+        [RED, GOLD],
+        [BLUE_BOX, GOLD],
+        [GREEN_BOX, RED],
+        [GOLD, RED],
+      ];
+
+      function drawFallingGifts(elapsed, getSleighPos, sleighMaxElapsed) {
+        smoothAmbientGifts = [];
+        const dropStart = 1.4;
+        const dropStep = 0.72;
+        const count = Math.floor((sleighMaxElapsed - dropStart) / dropStep);
+        for (let i = 0; i <= count; i++) {
+          const dropT = dropStart + i * dropStep;
+          if (elapsed < dropT) continue;
+          const age = elapsed - dropT;
+          if (age > 12.0) continue;
+
+          const sp = getSleighPos(dropT);
+          if (sp.x + 8 < 0 || sp.x > COLS + 2) continue;
+
+          // Smooth damped horizontal carry + gentle parachute sway + soft gravity
+          const vx0 = 4.6 + ((i * 17) % 10) * 0.35;
+          const dx = vx0 * (1 - Math.exp(-age * 0.75)) / 0.75;
+          const sway = Math.sin(age * 2.1 + i * 1.9) * 2.2 * Math.min(1, age * 0.6);
+          const gy = sp.y + 8 + age * 3.8 + Math.min(age, 4.0) * Math.min(age, 4.0) * 0.52 + Math.max(0, age - 4.0) * 3.4;
+          const gx = sp.x + 3 + dx + sway;
+          if (gy > ROWS - 2) continue;
+
+          const fade = clip((ROWS - 2 - gy) / 8, 0.0, 1.0) * clip(1 - age / 12.0, 0.0, 1.0);
+          if (fade < 0.08) continue;
+
+          const [boxCol, ribCol] = GIFT_PALETTES[i % GIFT_PALETTES.length];
+          smoothAmbientGifts.push({ i, gx, gy, age, fade, boxCol, ribCol });
+        }
+      }
+
+      // Render floating & landed gifts smoothly at sub-cell floating-point pixel coordinates!
+      function renderSmoothGiftsOnCanvas(t) {
+        const offsetX = (VIEW_W - COLS * CELL_W) * 0.5;
+        const toRGB = (c, m) => `rgb(${clip(c[0] * m * 255, 0, 255) | 0},${clip(c[1] * m * 255, 0, 255) | 0},${clip(c[2] * m * 255, 0, 255) | 0})`;
+
+        ctx.font = ASCII_FONT;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        // 1. Ambient smooth falling gifts + twinkling trails
+        for (let k = 0; k < smoothAmbientGifts.length; k++) {
+          const g = smoothAmbientGifts[k];
+          const basePx = offsetX + g.gx * CELL_W;
+          const basePy = g.gy * CELL_H;
+
+          // Soft sparkle trail above falling gift
+          for (let s = 1; s <= 2; s++) {
+            ctx.fillStyle = toRGB(GOLD_HOT, g.fade * (0.65 / s));
+            const sx = basePx + 3.5 * CELL_W + Math.sin(g.age * 3 + s + g.i) * CELL_W * 0.8;
+            const sy = basePy - s * 1.15 * CELL_H;
+            ctx.fillText(s === 1 ? "*" : ".", sx, sy);
+          }
+
+          // Subtle dark halo behind box so it reads cleanly over ground snow & stars
+          ctx.fillStyle = `rgba(6, 8, 14, ${(g.fade * 0.72).toFixed(2)})`;
+          ctx.fillRect(basePx + 0.1 * CELL_W, basePy + 0.8 * CELL_H, 6.8 * CELL_W, 3.3 * CELL_H);
+
+          for (let r = 0; r < MINI_GIFT_ART.length; r++) {
+            const line = MINI_GIFT_ART[r];
+            const py = basePy + (r + 0.5) * CELL_H;
+            for (let c = 0; c < line.length; c++) {
+              const ch = line[c];
+              if (ch === " ") continue;
+              const isRib = (r === 0 && (ch === "_" || ch === "v")) || ch === "+" || (r === 2 && c === 3);
+              const shade = c >= 4 ? 1.08 : 0.86;
+              ctx.fillStyle = toRGB(isRib ? g.ribCol : g.boxCol, g.fade * (isRib ? 1.18 : 0.96 * shade));
+              ctx.fillText(ch, basePx + (c + 0.5) * CELL_W, py);
+            }
+          }
+        }
+
+        // 2. Special detailed 11x6 clickable gifts (silky smooth falling + grounded shadow + "click me" tag)
+        for (let k = 0; k < smoothSpecialGifts.length; k++) {
+          const g = smoothSpecialGifts[k];
+          const basePx = offsetX + g.gx * CELL_W;
+          const basePy = g.gy * CELL_H;
+          const art = g.isOpened ? OPEN_GIFT_ART : CLOSED_GIFT_ART;
+
+          // Soft sparkle trail while falling smoothly
+          if (!g.landed) {
+            for (let s = 1; s <= 3; s++) {
+              ctx.fillStyle = toRGB(GOLD_HOT, (0.78 / s));
+              const sx = basePx + 5.5 * CELL_W + Math.sin(g.age * 3.5 + s + g.idx) * CELL_W * 1.1;
+              const sy = basePy - s * 1.2 * CELL_H;
+              ctx.fillText(s === 1 ? "*" : (s === 2 ? "+" : "."), sx, sy);
+            }
+          }
+
+          // Soft oval shadow resting on the snow beneath the gift
+          if (g.shadowAlpha > 0.05) {
+            ctx.save();
+            ctx.fillStyle = `rgba(4, 6, 12, ${g.shadowAlpha.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.ellipse(
+              offsetX + (g.gx + 5.5) * CELL_W,
+              (g.targetR + 6.05) * CELL_H,
+              5.3 * CELL_W,
+              0.55 * CELL_H,
+              0, 0, TAU
+            );
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Crisp dark backing behind the box body so bright snow dots never clutter it
+          ctx.fillStyle = "rgba(6, 8, 14, 0.88)";
+          ctx.fillRect(basePx + 0.2 * CELL_W, basePy + 2.0 * CELL_H, 10.6 * CELL_W, 4.0 * CELL_H);
+
+          // Draw detailed 3D-shaded 11x6 wrapped gift box
+          const boost = g.isHovered ? 1.32 : 1.0;
+          for (let r = 0; r < art.length; r++) {
+            const line = art[r];
+            const py = basePy + (r + 0.5) * CELL_H;
+            for (let c = 0; c < line.length; c++) {
+              const ch = line[c];
+              if (ch === " ") continue;
+              const isOpenSpark = g.isOpened && r <= 1;
+              const isRibbon = !g.isOpened && (
+                r <= 1 ||
+                ch === "+" ||
+                (r === 3 && c === 5)
+              );
+              const isOpenRib = g.isOpened && (ch === "+" || ch === "'");
+              // Directional 3D shading across the front face (warmer/brighter on right, softer on left)
+              const sideShade = c <= 3 ? 0.82 : (c >= 7 ? 1.08 : 0.96);
+              let col = g.boxCol;
+              let pwr = 0.96 * sideShade;
+              let glyph = ch;
+              if (isOpenSpark) {
+                col = GOLD_HOT;
+                pwr = 0.88 + 0.32 * Math.sin(t * 6 + c + g.idx);
+              } else if (isRibbon || isOpenRib) {
+                col = g.ribCol;
+                pwr = 1.18;
+              } else if (ch === "#") {
+                glyph = c === 1 || c === 9 ? "%" : (c === 3 || c === 7 ? "#" : "=");
+              }
+              ctx.fillStyle = toRGB(col, pwr * boost);
+              ctx.fillText(glyph, basePx + (c + 0.5) * CELL_W, py);
+            }
+          }
+
+          // Smoothly bobbing "click me" tag above each unopened landed gift
+          if (g.landed && !g.isOpened) {
+            const tag = "click me";
+            const bobPx = Math.sin(t * 3.6 + g.idx * 1.3) * CELL_H * 0.38;
+            const tagPwr = g.isHovered ? 1.35 : (0.82 + 0.26 * Math.sin(t * 4.2 + g.idx));
+            ctx.fillStyle = toRGB(g.isHovered ? GOLD_HOT : WHITE, tagPwr);
+            ctx.fillText(tag, basePx + 5.5 * CELL_W, basePy - 0.9 * CELL_H + bobPx);
+          }
+        }
+      }
+
+      function drawSantaSleigh(t) {
+        if (t < T_SANTA) return;
+        const elapsed = t - T_SANTA;
+
+        const bannerW = SKY_BANNER.width + 6; // 1 border + 2 pad each side
+        const bannerH = SKY_BANNER.height + 4; // 1 border + 1 pad top/bottom (= 11 rows)
+        const tailW = 7;
+        const ropeW = 8;
+        const sleighW = 38;
+        const reinW = 4;
+        const deerW = 20;
+        const gapW = 2;
+
+        // Centered resting spot for the delivered banner right above the tree star
+        const centerBannerX = Math.round((COLS - bannerW) * 0.5);
+        const centerBannerY = 7;
+        const startBannerX = -bannerW - tailW - 6;
+        const towSpeed = (centerBannerX - startBannerX) / SANTA_TOW_DURATION;
+
+        // Helper returns Santa's sleigh position at any elapsed time (used by falling gifts too!)
+        const getSleighPos = (el) => {
+          if (el <= SANTA_TOW_DURATION) {
+            const p = el / SANTA_TOW_DURATION;
+            const curBX = startBannerX + (centerBannerX - startBannerX) * p;
+            const curBY = 13.0 - (13.0 - centerBannerY) * p + Math.sin(p * TAU * 1.2) * 0.6;
+            return {
+              x: Math.round(curBX + bannerW + ropeW),
+              y: Math.max(1, Math.round(curBY - 3)),
+            };
+          }
+          // After releasing banner: gentle joyful acceleration diagonally up-right & off screen
+          const post = el - SANTA_TOW_DURATION;
+          const dist = towSpeed * post + 0.5 * 5.2 * post * post;
+          const startSX = centerBannerX + bannerW + ropeW;
+          const startSY = centerBannerY - 3;
+          return {
+            x: Math.round(startSX + dist),
+            y: Math.max(1, Math.round(startSY - post * 0.45 + Math.sin(post * 2.2) * 0.5)),
+          };
+        };
+
+        const released = elapsed > SANTA_TOW_DURATION;
+        const post = Math.max(0, elapsed - SANTA_TOW_DURATION);
+
+        // Compute current banner position (moves while towed, stays parked at center once delivered!)
+        const pTow = Math.min(1, elapsed / SANTA_TOW_DURATION);
+        const bx = released
+          ? centerBannerX
+          : Math.round(startBannerX + (centerBannerX - startBannerX) * pTow);
+        const bannerY = released
+          ? centerBannerY + Math.round(Math.sin(post * 1.8) * 0.5)
+          : Math.round(13.0 - (13.0 - centerBannerY) * pTow + Math.sin(pTow * TAU * 1.2) * 0.6);
+
+        const sp = getSleighPos(elapsed);
+        const sleighX = sp.x;
+        const sleighY = sp.y;
+        const deer2X = sleighX + sleighW + reinW;
+        const deer1X = deer2X + deerW + gapW;
+        const deer2Y = sleighY + 2;
+        const deer1Y = Math.max(0, sleighY);
+
+        const tailX = bx - tailW;
+        const sleighOnScreen = sleighX < COLS + 12;
+
+        // 1. Diagonal golden/white stardust trail streaming behind the sleigh while it flies
+        if (sleighOnScreen) {
+          for (let i = 0; i < 40; i++) {
+            const dist = 2 + ((i * 3 + Math.floor(t * 8)) % 46);
+            const tx = (released ? sleighX - 2 : tailX) - dist;
+            const baseTY = released ? sleighY + 10 : bannerY + 6;
+            const ty = baseTY + Math.round(dist * 0.12 + Math.sin(t * 2.8 + i * 1.7) * 2.0);
+            if (tx >= 0 && tx < COLS && ty >= 0 && ty < ROWS && charBuf[ty * COLS + tx] === 0) {
+              const fade = clip(1 - dist / 48, 0.15, 0.85);
+              const col = i % 3 === 0 ? GOLD_HOT : WHITE;
+              put(ty, tx, i % 2 === 0 ? chStar : chDot, col[0], col[1], col[2], fade * 0.78, LIGHT);
+            }
+          }
+        }
+
+        // 2. Falling ambient gift boxes + 5 special landed clickable gifts!
+        const maxDropTime = SANTA_TOW_DURATION + 9.0;
+        drawFallingGifts(elapsed, getSleighPos, maxDropTime);
+        drawSpecialGifts(t, elapsed, getSleighPos);
+
+        // 3. Fuller waving red ribbon tails attached flush to the left end (and mirrored right end once released!)
+        const tailWave = Math.floor(t * 5) % 2;
+        const tailRows = tailWave === 0
+          ? ["<~~~~==", "  ===~ ", "   === ", "    == ", "   === ", "  ===~ ", "<~~~~=="]
+          : ["<~~~===", "  ~~== ", "   === ", "    == ", "   === ", "  ~~== ", "<~~~==="];
+        for (let r = 0; r < tailRows.length; r++) {
+          for (let c = 0; c < tailRows[r].length; c++) {
+            const ch = tailRows[r][c];
+            if (ch === " ") continue;
+            put(bannerY + 2 + r, tailX + c, ch.charCodeAt(0), RED[0], RED[1], RED[2], 0.94, TINSEL);
+          }
+        }
+        if (released) {
+          const rightTailX = bx + bannerW;
+          for (let r = 0; r < tailRows.length; r++) {
+            const row = tailRows[r];
+            for (let c = 0; c < row.length; c++) {
+              let ch = row[row.length - 1 - c];
+              if (ch === " ") continue;
+              if (ch === "<") ch = ">";
+              put(bannerY + 2 + r, rightTailX + c, ch.charCodeAt(0), RED[0], RED[1], RED[2], 0.94, TINSEL);
+            }
+          }
+        }
+
+        // 4. Bigger, ornate, crisp framed "MERRY CHRISTMAS" banner
+        const bInnerW = SKY_BANNER.width + 4;
+        const chDash = "=".charCodeAt(0), chPlusB = "+".charCodeAt(0), chPipe = "|".charCodeAt(0);
+        for (let c = 0; c < bannerW; c++) {
+          const gx = bx + c;
+          const isEdge = c === 0 || c === bannerW - 1;
+          const bChar = isEdge ? chPlusB : chDash;
+          put(bannerY, gx, bChar, GOLD[0], GOLD[1], GOLD[2], 1.0, TINSEL);
+          put(bannerY + bannerH - 1, gx, bChar, GOLD[0], GOLD[1], GOLD[2], 1.0, TINSEL);
+          if (isEdge) {
+            for (let r = 1; r < bannerH - 1; r++) {
+              put(bannerY + r, gx, chPipe, GOLD[0], GOLD[1], GOLD[2], 0.98, TINSEL);
+            }
+          }
+        }
+        // Corner sparkle accents
+        if (released) {
+          const tw = 0.65 + 0.45 * Math.sin(t * 5);
+          put(bannerY, bx, chStar, GOLD_HOT[0], GOLD_HOT[1], GOLD_HOT[2], tw, LIGHT);
+          put(bannerY, bx + bannerW - 1, chStar, GOLD_HOT[0], GOLD_HOT[1], GOLD_HOT[2], tw, LIGHT);
+          put(bannerY + bannerH - 1, bx, chStar, GOLD_HOT[0], GOLD_HOT[1], GOLD_HOT[2], tw, LIGHT);
+          put(bannerY + bannerH - 1, bx + bannerW - 1, chStar, GOLD_HOT[0], GOLD_HOT[1], GOLD_HOT[2], tw, LIGHT);
+        }
+        // Clear interior & draw bold 7-row letters: "MERRY" (bright red), "CHRISTMAS" (festive green/gold shimmer)
+        for (let r = 0; r < bannerH - 2; r++) {
+          const gy = bannerY + 1 + r;
+          if (gy < 0 || gy >= ROWS) continue;
+          const textRow = r - 1; // 1 blank padding row top & bottom
+          const line = (textRow >= 0 && textRow < SKY_BANNER.height) ? SKY_BANNER.rows[textRow] : null;
+          for (let c = 0; c < bInnerW; c++) {
+            const gx = bx + 1 + c;
+            if (gx < 0 || gx >= COLS) continue;
+            const idx = gy * COLS + gx;
+            charBuf[idx] = 0;
+            colR[idx] = 0; colG[idx] = 0; colB[idx] = 0;
+            if (line) {
+              const tc = c - 2; // 2 cols horizontal padding
+              if (tc >= 0 && tc < line.length && line[tc] === "#") {
+                const isMerry = tc < SKY_BANNER.merryEnd;
+                const baseCol = isMerry ? RED : GREEN_BOX;
+                const shimmer = 0.90 + 0.16 * Math.sin(t * 4.5 - tc * 0.18);
+                const col = shimmer > 1.03 ? GOLD_HOT : baseCol;
+                put(gy, gx, "#".charCodeAt(0), col[0], col[1], col[2], shimmer, LIGHT);
+              }
+            }
+          }
+        }
+
+        // 5. Golden ropes while towing + sparkle burst when detaching at center!
+        const chRope = "-".charCodeAt(0);
+        if (!released) {
+          drawLine(bannerY + 2, bx + bannerW - 1, sleighY + 9, sleighX + 2, chRope, GOLD, 0.94, TINSEL);
+          drawLine(bannerY + bannerH - 3, bx + bannerW - 1, sleighY + 11, sleighX + 4, chRope, GOLD, 0.94, TINSEL);
+        } else if (post < 1.3) {
+          const burstF = 1 - post / 1.3;
+          const rx = bx + bannerW;
+          const ry = bannerY + 5;
+          for (let k = 0; k < 10; k++) {
+            const a = (k * TAU) / 10 + 0.3;
+            const rad = 1 + post * 6.5;
+            const sx = Math.round(rx + Math.cos(a) * rad * 1.4);
+            const sy = Math.round(ry + Math.sin(a) * rad * 0.7);
+            put(sy, sx, k % 2 === 0 ? chStar : chPlus, GOLD_HOT[0], GOLD_HOT[1], GOLD_HOT[2], burstF * 1.15, LIGHT);
+          }
+          // Brief trailing loose rope ribbon behind sleigh as it pulls free
+          if (post < 0.9 && sleighOnScreen) {
+            drawLine(sleighY + 9, sleighX - 4, sleighY + 9, sleighX + 2, "~".charCodeAt(0), GOLD, burstF * 0.9, TINSEL);
+          }
+        }
+
+        if (!sleighOnScreen) return;
+
+        // 6. Santa + overflowing toy sack + grand sweeping curved sleigh
+        for (let r = 0; r < SLEIGH_ART.length; r++) {
+          const line = SLEIGH_ART[r];
+          const mask = SLEIGH_COL[r];
+          for (let c = 0; c < line.length; c++) {
+            const ch = line[c];
+            if (ch === " ") continue;
+            const m = mask[c];
+            let col = RED;
+            if (m === "W") col = WHITE;
+            else if (m === "Y") col = GOLD;
+            else if (m === "G") col = GREEN_BOX;
+            else if (m === "B") col = BLUE_BOX;
+            else if (m === "T") col = SACK_COL;
+            else if (m === "P") col = FACE_COL;
+            else if (m === "D") col = DEEP_RED;
+            else if (m === "K") col = BELT_COL;
+            put(sleighY + r, sleighX + c, ch.charCodeAt(0), col[0], col[1], col[2], m === "Y" ? 1.05 : 0.98, LIGHT);
+          }
+        }
+
+        // 7. Clean golden reins angled slightly above the reindeer backs straight to each collar
+        const chRein = "-".charCodeAt(0);
+        drawLine(sleighY + 7, sleighX + 27, deer2Y + 3, deer2X + 13, chRein, GOLD, 0.90, TINSEL);
+        drawLine(deer2Y + 3, deer2X + 13, deer1Y + 3, deer1X + 13, chRein, GOLD, 0.90, TINSEL);
+
+        // 8. Two proud galloping reindeer (Rudolph leads at the highest point with glowing red nose!)
+        const frameA = Math.floor(t * 7.5) % 2 === 0;
+        const drawDeer = (art, dx, dy, isRudolph) => {
+          for (let r = 0; r < art.length; r++) {
+            const line = art[r];
+            for (let c = 0; c < line.length; c++) {
+              const ch = line[c];
+              if (ch === " ") continue;
+              const gx = dx + c;
+              const gy = dy + r;
+              let col = REINDEER_COL;
+              if (r <= 1) col = ANTLER_COL;
+              else if (r === 8) col = HOOF_COL;
+              else if (r === 4 && ch === "~") col = WHITE;
+              else if (ch === "o") col = WHITE;
+              if (isRudolph && r === 2 && ch === ">") {
+                put(gy, gx, "O".charCodeAt(0), RED[0], RED[1], RED[2], 1.38, LIGHT);
+                if (gx + 1 < COLS && charBuf[gy * COLS + gx + 1] === 0) {
+                  put(gy, gx + 1, chDot, RED[0], RED[1], RED[2], 0.90, LIGHT);
+                }
+                continue;
+              }
+              put(gy, gx, ch.charCodeAt(0), col[0], col[1], col[2], 0.96, TINSEL);
+            }
+          }
+          put(dy + 3, dx + 13, chDot, GOLD[0], GOLD[1], GOLD[2], 1.2, LIGHT);
+        };
+
+        drawDeer(frameA ? REINDEER_B : REINDEER_A, deer2X, deer2Y, false);
+        drawDeer(frameA ? REINDEER_A : REINDEER_B, deer1X, deer1Y, true);
+      }
+
+      // ---------------------------------------------------------------------------
+      // Grand Landing Finale: 3D Volumetric Shaded Sleigh, Reindeer & Full-Body Santa
+      // Uses the exact same directional lighting & rich ASCII density ramp as the tree!
+      // ---------------------------------------------------------------------------
+      const SHADE_RAMP = " .,:;-~=+*ox#%W&MH@";
+      const SHADE_CODES = toCodes(SHADE_RAMP);
+      const WHITE_RAMP_CODES = toCodes(" .'`:-=+*o#%@");
+
+      // Lightweight local z-buffer pixel writer for 3D volumetric characters
+      function createShadedWriter() {
+        const localZ = new Map();
+        const put3D = (row, col, z, r, g, b, rampCodes, diff, ao = 1.0, extraBright = 0.0, forceChar = 0) => {
+          if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return;
+          const key = row * COLS + col;
+          const prevZ = localZ.get(key);
+          if (prevZ !== undefined && z <= prevZ) return;
+          localZ.set(key, z);
+
+          const lit = clip((0.26 + 0.80 * diff) * ao + extraBright, 0.10, 1.30);
+          const gi = Math.max(1, Math.min(rampCodes.length - 1, Math.floor(clip(lit / 1.15, 0, 1) * (rampCodes.length - 1))));
+          const chCode = forceChar || rampCodes[gi];
+          charBuf[key] = chCode;
+          colR[key] = clip(r * lit, 0, 1);
+          colG[key] = clip(g * lit, 0, 1);
+          colB[key] = clip(b * lit, 0, 1);
+          kindBuf[key] = LIGHT;
+        };
+
+        // Light vector matching the Christmas tree
+        const shadeNormal = (nx, ny, nz) => {
+          const l = Math.hypot(nx, ny, nz) || 1;
+          const d = (nx / l) * lx + (ny / l) * ly + (nz / l) * lz;
+          return Math.max(0, d);
+        };
+
+        // Procedural subtle surface noise (deterministic)
+        const surfNoise = (u, v) => {
+          const s = Math.sin(u * 12.9898 + v * 78.233) * 43758.5453;
+          return s - Math.floor(s);
+        };
+
+        // Draw a 3D shaded ellipsoid in visual square coords (u, v) relative to (originCol, groundRow)
+        const ellipsoid = (oc, gr, cu, cv, ru, rv, rgb, opts = {}) => {
+          const {
+            zOff = 0,
+            spec = 0,
+            fluff = false,
+            ao = 1.0,
+            ramp = SHADE_CODES,
+            colorFn = null,
+            clipFn = null,
+          } = opts;
+          const minV = Math.floor(cv - rv - 1);
+          const maxV = Math.ceil(cv + rv + 1);
+          const minU = Math.floor(cu - ru - 1);
+          const maxU = Math.ceil(cu + ru + 1);
+          const rColMin = Math.floor(oc + minU * ASPECT);
+          const rColMax = Math.ceil(oc + maxU * ASPECT);
+
+          for (let v = minV; v <= maxV; v++) {
+            const row = Math.round(gr - v);
+            if (row < 0 || row >= ROWS) continue;
+            const dv = (v - cv) / rv;
+            for (let col = rColMin; col <= rColMax; col++) {
+              if (col < 0 || col >= COLS) continue;
+              const u = (col - oc) / ASPECT;
+              const du = (u - cu) / ru;
+              const d2 = du * du + dv * dv;
+              if (d2 > 1.0) continue;
+              if (clipFn && !clipFn(u, v, du, dv)) continue;
+
+              const nz = Math.sqrt(Math.max(0, 1 - d2));
+              let nx = du, ny = dv;
+              if (fluff) {
+                const n = (surfNoise(u, v) - 0.5) * 0.45;
+                nx += n; ny += n * 0.7;
+              }
+              const diff = shadeNormal(nx, ny, nz);
+              const sp = spec > 0 ? Math.pow(diff, 12) * spec : 0;
+              let cr = rgb[0], cg = rgb[1], cb = rgb[2];
+              if (colorFn) {
+                const custom = colorFn(u, v, du, dv, diff, nz);
+                if (!custom) continue;
+                cr = custom[0]; cg = custom[1]; cb = custom[2];
+              }
+              const nVar = fluff ? (surfNoise(u * 1.7, v * 1.3) - 0.5) * 0.16 : 0;
+              const z = zOff + nz * Math.min(ru, rv);
+              const force = sp > 0.45 ? chStar : 0;
+              const br = sp * 0.9 + nVar;
+              const mr = sp > 0.35 ? cr + (1 - cr) * 0.7 : cr;
+              const mg = sp > 0.35 ? cg + (1 - cg) * 0.7 : cg;
+              const mb = sp > 0.35 ? cb + (1 - cb) * 0.7 : cb;
+              put3D(row, col, z, mr, mg, mb, ramp, diff, ao, br, force);
+            }
+          }
+        };
+
+        // Draw a 3D shaded capsule (thick rounded tube) from (u0, v0) to (u1, v1)
+        const capsule = (oc, gr, u0, v0, u1, v1, rad, rgb, opts = {}) => {
+          const { zOff = 0, spec = 0, fluff = false, ao = 1.0, ramp = SHADE_CODES, colorFn = null } = opts;
+          const duSeg = u1 - u0, dvSeg = v1 - v0;
+          const len2 = Math.max(1e-6, duSeg * duSeg + dvSeg * dvSeg);
+          const minV = Math.floor(Math.min(v0, v1) - rad - 1);
+          const maxV = Math.ceil(Math.max(v0, v1) + rad + 1);
+          const minU = Math.floor(Math.min(u0, u1) - rad - 1);
+          const maxU = Math.ceil(Math.max(u0, u1) + rad + 1);
+          const rColMin = Math.floor(oc + minU * ASPECT);
+          const rColMax = Math.ceil(oc + maxU * ASPECT);
+
+          for (let v = minV; v <= maxV; v++) {
+            const row = Math.round(gr - v);
+            if (row < 0 || row >= ROWS) continue;
+            for (let col = rColMin; col <= rColMax; col++) {
+              if (col < 0 || col >= COLS) continue;
+              const u = (col - oc) / ASPECT;
+              const tSeg = clip(((u - u0) * duSeg + (v - v0) * dvSeg) / len2, 0, 1);
+              const px = u0 + duSeg * tSeg;
+              const py = v0 + dvSeg * tSeg;
+              const dx = (u - px) / rad;
+              const dy = (v - py) / rad;
+              const d2 = dx * dx + dy * dy;
+              if (d2 > 1.0) continue;
+
+              const nz = Math.sqrt(Math.max(0, 1 - d2));
+              const diff = shadeNormal(dx, dy, nz);
+              const sp = spec > 0 ? Math.pow(diff, 12) * spec : 0;
+              let cr = rgb[0], cg = rgb[1], cb = rgb[2];
+              if (colorFn) {
+                const custom = colorFn(u, v, tSeg, diff);
+                if (!custom) continue;
+                cr = custom[0]; cg = custom[1]; cb = custom[2];
+              }
+              const nVar = fluff ? (surfNoise(u * 1.6, v * 1.4) - 0.5) * 0.14 : 0;
+              put3D(row, col, zOff + nz * rad, cr, cg, cb, ramp, diff, ao, sp * 0.8 + nVar);
+            }
+          }
+        };
+
+        // Draw a 3D shaded wrapped gift box with crisp crossed ribbons & bow
+        const giftBox = (oc, gr, cu, cv, wu, hv, bodyCol, ribCol, zOff = 0) => {
+          const minV = Math.floor(cv - hv * 0.5);
+          const maxV = Math.ceil(cv + hv * 0.5);
+          const rColMin = Math.floor(oc + (cu - wu * 0.5) * ASPECT);
+          const rColMax = Math.ceil(oc + (cu + wu * 0.5) * ASPECT);
+          for (let v = minV; v <= maxV; v++) {
+            const row = Math.round(gr - v);
+            if (row < 0 || row >= ROWS) continue;
+            const dv = (v - cv) / hv;
+            for (let col = rColMin; col <= rColMax; col++) {
+              if (col < 0 || col >= COLS) continue;
+              const u = (col - oc) / ASPECT;
+              const du = (u - cu) / wu;
+              if (Math.abs(du) > 0.5 || Math.abs(dv) > 0.5) continue;
+              const onRib = Math.abs(du) < 0.14 || Math.abs(dv) < 0.16;
+              const c = onRib ? ribCol : bodyCol;
+              const diff = shadeNormal(du * 0.8, dv * 0.6 + 0.3, 0.85);
+              put3D(row, col, zOff + (onRib ? 0.3 : 0), c[0], c[1], c[2], SHADE_CODES, diff, onRib ? 1.12 : 0.94, onRib ? 0.12 : 0);
+            }
+          }
+          // Bow loops on top
+          ellipsoid(oc, gr, cu - 0.9, cv + hv * 0.5 + 0.5, 0.85, 0.6, ribCol, { zOff: zOff + 0.5, spec: 0.3 });
+          ellipsoid(oc, gr, cu + 0.9, cv + hv * 0.5 + 0.5, 0.85, 0.6, ribCol, { zOff: zOff + 0.5, spec: 0.3 });
+        };
+
+        return { ellipsoid, capsule, giftBox, put3D };
+      }
+
+      // Complete 5-row-tall bold block font (A-Z, 0-9, punctuation) for Santa's speech bubble
+      const BUBBLE_FONT = {
+        A: [" ## ", "#  #", "####", "#  #", "#  #"],
+        B: ["### ", "#  #", "### ", "#  #", "### "],
+        C: ["###", "#  ", "#  ", "#  ", "###"],
+        D: ["### ", "#  #", "#  #", "#  #", "### "],
+        E: ["###", "#  ", "## ", "#  ", "###"],
+        F: ["###", "#  ", "## ", "#  ", "#  "],
+        G: [" ###", "#   ", "# ##", "#  #", " ###"],
+        H: ["# #", "# #", "###", "# #", "# #"],
+        I: ["###", " # ", " # ", " # ", "###"],
+        J: ["  #", "  #", "  #", "# #", " # "],
+        K: ["#  #", "# # ", "##  ", "# # ", "#  #"],
+        L: ["#  ", "#  ", "#  ", "#  ", "###"],
+        M: ["#   #", "## ##", "# # #", "#   #", "#   #"],
+        N: ["#   #", "##  #", "# # #", "#  ##", "#   #"],
+        O: [" ## ", "#  #", "#  #", "#  #", " ## "],
+        P: ["### ", "#  #", "### ", "#   ", "#   "],
+        Q: [" ## ", "#  #", "#  #", "# # ", " # #"],
+        R: ["### ", "#  #", "### ", "# # ", "#  #"],
+        S: ["###", "#  ", "###", "  #", "###"],
+        T: ["###", " # ", " # ", " # ", " # "],
+        U: ["#  #", "#  #", "#  #", "#  #", " ## "],
+        V: ["#   #", "#   #", "#   #", " # # ", "  #  "],
+        W: ["#   #", "#   #", "# # #", "## ##", "#   #"],
+        X: ["# #", "# #", " # ", "# #", "# #"],
+        Y: ["# #", "# #", " # ", " # ", " # "],
+        Z: ["###", "  #", " # ", "#  ", "###"],
+        "0": ["###", "# #", "# #", "# #", "###"],
+        "1": [" # ", "## ", " # ", " # ", "###"],
+        "2": ["###", "  #", "###", "#  ", "###"],
+        "3": ["###", "  #", "###", "  #", "###"],
+        "4": ["# #", "# #", "###", "  #", "  #"],
+        "5": ["###", "#  ", "###", "  #", "###"],
+        "6": ["###", "#  ", "###", "# #", "###"],
+        "7": ["###", "  #", "  #", " # ", " # "],
+        "8": ["###", "# #", "###", "# #", "###"],
+        "9": ["###", "# #", "###", "  #", "###"],
+        ".": [" ", " ", " ", " ", "#"],
+        ",": [" ", " ", " ", "#", " "],
+        "!": ["#", "#", "#", " ", "#"],
+        "?": ["###", "  #", " ##", "   ", " # "],
+        "'": ["#", "#", " ", " ", " "],
+        "-": ["   ", "   ", "###", "   ", "   "],
+        " ": ["  ", "  ", "  ", "  ", "  "],
+      };
+
+      function buildBubbleLines(text) {
+        const up = text.toUpperCase();
+        const rows = ["", "", "", "", ""];
+        for (let i = 0; i < up.length; i++) {
+          const ch = up[i];
+          const g = BUBBLE_FONT[ch] || BUBBLE_FONT[" "];
+          for (let r = 0; r < 5; r++) rows[r] += g[r] + (i < up.length - 1 ? " " : "");
+        }
+        return { rows, width: rows[0].length, length: up.length, text: up };
+      }
+
+      const BUB_LINE1 = buildBubbleLines("MERRY");
+      const BUB_LINE2 = buildBubbleLines("CHRISTMAS");
+      const BUB_LINE3 = buildBubbleLines("MS.POTATO!");
+
+      // 3D Volumetric Standing Santa (~46 rows tall, sharper white fur separation, joyful face, waving arm + candy cane!)
+      function drawShadedSanta(oc, gr, t) {
+        const w = createShadedWriter();
+        const wave = Math.sin(t * 4.2);
+        const s = 1.16; // bigger heroic scale next to the tree!
+
+        // Helper for bright crisp white fur so red never bleeds into beard/trim
+        const furOpts = (zOff, ao = 1.18) => ({
+          zOff,
+          fluff: true,
+          ramp: WHITE_RAMP_CODES,
+          ao,
+        });
+
+        // Sturdy dark leather boots & soles planted cleanly on snow
+        w.ellipsoid(oc, gr, -3.0 * s, 1.5 * s, 2.7 * s, 1.7 * s, BELT_COL, { zOff: 1.0, spec: 0.8 });
+        w.ellipsoid(oc, gr, 3.0 * s, 1.5 * s, 2.7 * s, 1.7 * s, BELT_COL, { zOff: 1.0, spec: 0.8 });
+        w.ellipsoid(oc, gr, -3.3 * s, 0.7 * s, 2.8 * s, 0.8 * s, [0.24, 0.26, 0.34], { zOff: 1.4 });
+        w.ellipsoid(oc, gr, 3.3 * s, 0.7 * s, 2.8 * s, 0.8 * s, [0.24, 0.26, 0.34], { zOff: 1.4 });
+
+        // Red trousers
+        w.capsule(oc, gr, -2.9 * s, 3.2 * s, -2.8 * s, 10.6 * s, 2.55 * s, RED, { zOff: 0.4 });
+        w.capsule(oc, gr, 2.9 * s, 3.2 * s, 2.8 * s, 10.6 * s, 2.55 * s, RED, { zOff: 0.4 });
+
+        // Crisp fluffy white boot cuffs
+        w.ellipsoid(oc, gr, -2.9 * s, 3.6 * s, 3.0 * s, 1.25 * s, WHITE, furOpts(2.4, 1.20));
+        w.ellipsoid(oc, gr, 2.9 * s, 3.6 * s, 3.0 * s, 1.25 * s, WHITE, furOpts(2.4, 1.20));
+
+        // Big jolly red velvet coat belly + flared skirt + shoulders
+        w.ellipsoid(oc, gr, 0, 15.2 * s, 8.2 * s, 7.6 * s, RED, {
+          zOff: 0.0,
+          colorFn: (u, v) => (v < 11.2 * s ? DEEP_RED : RED),
+        });
+        w.ellipsoid(oc, gr, 0, 21.8 * s, 7.9 * s, 3.6 * s, RED, { zOff: 0.2 });
+
+        // Crisp vertical white fur placket layered cleanly IN FRONT of the red coat!
+        w.capsule(oc, gr, 0, 9.6 * s, 0, 23.0 * s, 1.45 * s, WHITE, furOpts(6.2, 1.22));
+
+        // Thick fluffy white bottom coat hem
+        w.ellipsoid(oc, gr, 0, 8.9 * s, 8.2 * s, 1.65 * s, WHITE, furOpts(6.6, 1.22));
+
+        // Wide dark leather belt wrapping belly
+        w.ellipsoid(oc, gr, 0, 14.8 * s, 8.55 * s, 1.55 * s, BELT_COL, {
+          zOff: 7.4,
+          spec: 0.45,
+          clipFn: (u, v) => Math.abs(v - (14.8 * s - Math.pow(u / (8.5 * s), 2) * 0.75 * s)) < 1.25 * s,
+        });
+        // Bold gleaming 3D gold belt buckle (hollow frame clearly legible!)
+        w.ellipsoid(oc, gr, 0, 14.8 * s, 2.7 * s, 2.0 * s, GOLD, {
+          zOff: 11.2,
+          spec: 1.0,
+          ao: 1.15,
+          clipFn: (u, v) => !(Math.abs(u) < 1.15 * s && Math.abs(v - 14.8 * s) < 0.85 * s),
+        });
+
+        // Left arm (animated cheerful wave toward the tree!)
+        const elbowU = -10.2 * s, elbowV = (24.5 + wave * 0.5) * s;
+        const wristU = (-11.8 + wave * 0.8) * s, wristV = (29.6 + wave * 1.4) * s;
+        w.capsule(oc, gr, -6.5 * s, 21.8 * s, elbowU, elbowV, 2.1 * s, RED, { zOff: 2.2 });
+        w.capsule(oc, gr, elbowU, elbowV, wristU, wristV, 1.9 * s, RED, { zOff: 2.6 });
+        w.ellipsoid(oc, gr, wristU, wristV - 0.6 * s, 2.3 * s, 1.25 * s, WHITE, furOpts(4.0, 1.20));
+        w.ellipsoid(oc, gr, wristU + wave * 0.25 * s, wristV + 1.5 * s, 2.0 * s, 2.0 * s, RED, { zOff: 4.2, spec: 0.35 });
+
+        // Right arm holding tall red-and-white striped candy cane
+        w.capsule(oc, gr, 6.5 * s, 21.8 * s, 10.0 * s, 18.8 * s, 2.1 * s, RED, { zOff: 2.2 });
+        w.capsule(oc, gr, 10.0 * s, 18.8 * s, 11.4 * s, 21.6 * s, 1.9 * s, RED, { zOff: 2.6 });
+        w.ellipsoid(oc, gr, 11.4 * s, 21.6 * s, 2.2 * s, 1.25 * s, WHITE, furOpts(4.0, 1.20));
+        w.ellipsoid(oc, gr, 11.9 * s, 22.8 * s, 1.85 * s, 1.75 * s, RED, { zOff: 4.4, spec: 0.35 });
+
+        const caneStripe = (u, v) => (Math.floor((u + v) * 0.72) % 2 === 0 ? RED : WHITE);
+        w.capsule(oc, gr, 12.2 * s, 2.0 * s, 12.2 * s, 29.0 * s, 0.85 * s, WHITE, { zOff: 3.4, spec: 0.5, ao: 1.12, colorFn: caneStripe });
+        w.capsule(oc, gr, 12.2 * s, 29.0 * s, 13.4 * s, 31.0 * s, 0.85 * s, WHITE, { zOff: 3.4, spec: 0.5, ao: 1.12, colorFn: caneStripe });
+        w.capsule(oc, gr, 13.4 * s, 31.0 * s, 15.0 * s, 30.6 * s, 0.85 * s, WHITE, { zOff: 3.4, spec: 0.5, ao: 1.12, colorFn: caneStripe });
+        w.capsule(oc, gr, 15.0 * s, 30.6 * s, 15.6 * s, 28.6 * s, 0.85 * s, WHITE, { zOff: 3.4, spec: 0.5, ao: 1.12, colorFn: caneStripe });
+
+        // Warm round 3D face (clearly lit!)
+        w.ellipsoid(oc, gr, 0, 28.5 * s, 4.7 * s, 3.8 * s, FACE_COL, { zOff: 7.2, ao: 1.08 });
+        // Rosy cheeks
+        w.ellipsoid(oc, gr, -2.7 * s, 27.6 * s, 1.25 * s, 0.9 * s, [1.0, 0.44, 0.44], { zOff: 11.2, ao: 1.05 });
+        w.ellipsoid(oc, gr, 2.7 * s, 27.6 * s, 1.25 * s, 0.9 * s, [1.0, 0.44, 0.44], { zOff: 11.2, ao: 1.05 });
+        // Crisp dark twinkling eyes + bright catchlights
+        w.ellipsoid(oc, gr, -1.7 * s, 29.4 * s, 0.8 * s, 0.8 * s, [0.16, 0.16, 0.22], { zOff: 11.8, ao: 0.8 });
+        w.ellipsoid(oc, gr, 1.7 * s, 29.4 * s, 0.8 * s, 0.8 * s, [0.16, 0.16, 0.22], { zOff: 11.8, ao: 0.8 });
+        w.put3D(Math.round(gr - 29.7 * s), Math.round(oc - 1.5 * s * ASPECT), 13.5, 1, 1, 1, WHITE_RAMP_CODES, 1, 1.3, 0.6, chStar);
+        w.put3D(Math.round(gr - 29.7 * s), Math.round(oc + 1.9 * s * ASPECT), 13.5, 1, 1, 1, WHITE_RAMP_CODES, 1, 1.3, 0.6, chStar);
+        // Bushy white eyebrows
+        w.capsule(oc, gr, -2.7 * s, 30.8 * s, -0.7 * s, 31.0 * s, 0.62 * s, WHITE, furOpts(12.0, 1.22));
+        w.capsule(oc, gr, 0.7 * s, 31.0 * s, 2.7 * s, 30.8 * s, 0.62 * s, WHITE, furOpts(12.0, 1.22));
+        // Round rosy red nose
+        w.ellipsoid(oc, gr, 0, 28.0 * s, 1.25 * s, 1.0 * s, RED, { zOff: 12.6, spec: 1.0, ao: 1.15 });
+
+        // Big lush pure-white layered beard & curled mustache clearly in front of coat!
+        w.ellipsoid(oc, gr, 0, 23.4 * s, 5.6 * s, 4.9 * s, WHITE, furOpts(8.6, 1.22));
+        w.ellipsoid(oc, gr, 0, 19.3 * s, 3.6 * s, 2.8 * s, WHITE, furOpts(9.0, 1.20));
+        w.ellipsoid(oc, gr, -2.2 * s, 26.4 * s, 2.4 * s, 1.1 * s, WHITE, furOpts(12.2, 1.25));
+        w.ellipsoid(oc, gr, 2.2 * s, 26.4 * s, 2.4 * s, 1.1 * s, WHITE, furOpts(12.2, 1.25));
+
+        // Thick fluffy white hat brim
+        w.ellipsoid(oc, gr, 0, 32.0 * s, 5.7 * s, 1.65 * s, WHITE, furOpts(9.5, 1.25));
+
+        // Curved floppy pointed red Santa hat + big fluffy white pom-pom
+        w.capsule(oc, gr, 0, 33.0 * s, 2.1 * s, 36.6 * s, 3.8 * s, RED, { zOff: 5.0 });
+        w.capsule(oc, gr, 2.1 * s, 36.6 * s, 5.4 * s, 38.2 * s, 2.25 * s, RED, { zOff: 5.0 });
+        w.capsule(oc, gr, 5.4 * s, 38.2 * s, 7.6 * s, 35.4 * s, 1.2 * s, RED, { zOff: 5.0 });
+        w.ellipsoid(oc, gr, 8.2 * s, 34.4 * s, 1.85 * s, 1.75 * s, WHITE, furOpts(7.2, 1.28));
+      }
+
+      // 3D Volumetric Ornate Grand Sleigh — FACING LEFT toward the tree!
+      // Compactly proportioned so the FULL sleigh, lantern, toy sack, and runners always fit on screen!
+      function drawShadedSleigh(oc, gr, withSantaSeated, t, sScale = 1.0) {
+        const w = createShadedWriter();
+        const u = (x) => -x * sScale; // mirror horizontally so sleigh faces LEFT toward tree!
+        const v = (y) => y * sScale;
+        const rad = (r) => r * sScale;
+
+        // Long curved gleaming gold sleigh runner on the snow
+        w.capsule(oc, gr, u(-11.5), v(0.8), u(11.5), v(0.8), rad(0.82), GOLD, { zOff: 4.0, spec: 0.9 });
+        w.capsule(oc, gr, u(-11.5), v(0.8), u(-13.2), v(2.6), rad(0.75), GOLD, { zOff: 4.0, spec: 0.9 });
+        w.capsule(oc, gr, u(11.5), v(0.8), u(14.8), v(3.0), rad(0.82), GOLD, { zOff: 4.0, spec: 0.9 });
+        w.capsule(oc, gr, u(14.8), v(3.0), u(15.2), v(5.8), rad(0.75), GOLD, { zOff: 4.0, spec: 0.9 });
+        w.capsule(oc, gr, u(15.2), v(5.8), u(13.8), v(6.8), rad(0.68), GOLD, { zOff: 4.0, spec: 0.9 });
+
+        // Twin vertical gold runner struts
+        w.capsule(oc, gr, u(-7.0), v(1.2), u(-7.0), v(5.0), rad(0.76), GOLD, { zOff: 3.4, spec: 0.8 });
+        w.capsule(oc, gr, u(7.0), v(1.2), u(7.0), v(5.0), rad(0.76), GOLD, { zOff: 3.4, spec: 0.8 });
+
+        // Overflowing burlap toy sack + wrapped 3D gifts piled behind seat (right side of sleigh)
+        w.ellipsoid(oc, gr, u(-8.2), v(13.2), rad(4.6), rad(5.2), SACK_COL, { zOff: 0.2, fluff: true });
+        w.capsule(oc, gr, u(-10.2), v(16.8), u(-6.2), v(16.8), rad(0.65), GOLD, { zOff: 3.8, spec: 0.7 });
+        w.giftBox(oc, gr, u(-9.6), v(18.8), rad(3.8), rad(3.8), BLUE_BOX, GOLD, 2.0);
+        w.giftBox(oc, gr, u(-6.2), v(18.2), rad(3.6), rad(3.4), GREEN_BOX, RED, 2.6);
+        w.giftBox(oc, gr, u(-3.2), v(15.8), rad(3.4), rad(3.2), GOLD, RED, 1.8);
+
+        // Optional seated miniature Santa while descending from the right sky
+        if (withSantaSeated) {
+          w.ellipsoid(oc, gr, u(1.2), v(13.2), rad(3.6), rad(3.4), RED, { zOff: 1.5 });
+          w.ellipsoid(oc, gr, u(1.6), v(16.8), rad(2.1), rad(1.9), FACE_COL, { zOff: 2.5 });
+          w.ellipsoid(oc, gr, u(2.1), v(15.2), rad(2.4), rad(1.8), WHITE, { zOff: 3.6, fluff: true, ramp: WHITE_RAMP_CODES, ao: 1.2 });
+          w.ellipsoid(oc, gr, u(1.6), v(18.4), rad(2.3), rad(0.85), WHITE, { zOff: 3.2, fluff: true, ramp: WHITE_RAMP_CODES, ao: 1.2 });
+          w.capsule(oc, gr, u(1.6), v(18.9), u(0.0), v(20.9), rad(1.55), RED, { zOff: 2.2 });
+          w.ellipsoid(oc, gr, u(-0.4), v(21.1), rad(0.9), rad(0.85), WHITE, { zOff: 2.8, fluff: true, ramp: WHITE_RAMP_CODES, ao: 1.2 });
+        } else {
+          // Cozy empty white fur seat blanket
+          w.ellipsoid(oc, gr, u(0.2), v(11.0), rad(4.4), rad(1.4), WHITE, { zOff: 3.2, fluff: true, ramp: WHITE_RAMP_CODES, ao: 1.15 });
+        }
+
+        // Sweeping curved red-and-maroon sleigh hull
+        w.capsule(oc, gr, u(-10.0), v(7.2), u(-12.8), v(15.4), rad(2.0), DEEP_RED, { zOff: 1.6 });
+        w.ellipsoid(oc, gr, u(-13.1), v(16.0), rad(1.8), rad(1.55), GOLD, { zOff: 3.2, spec: 1.0 });
+        for (let lu = -10.5; lu <= 9.8; lu += 0.65) {
+          const curve = Math.pow(lu / 11, 2) * 2.0;
+          const topV = 10.8 + (lu < -3.5 ? Math.pow((-3.5 - lu) / 7, 1.5) * 3.8 : 0) + (lu > 3.5 ? Math.pow((lu - 3.5) / 6.5, 1.5) * 3.5 : 0);
+          const botV = 4.4 + curve * 0.5;
+          w.capsule(oc, gr, u(lu), v(botV), u(lu), v(topV), rad(1.55), RED, {
+            zOff: 2.5,
+            colorFn: (uu, vv) => (vv < v(botV + 2.0) ? DEEP_RED : RED),
+          });
+        }
+        // Sweeping upturned front prow curl (on the LEFT facing the tree!)
+        w.capsule(oc, gr, u(9.5), v(11.8), u(12.8), v(14.8), rad(1.75), RED, { zOff: 2.8 });
+        w.capsule(oc, gr, u(12.8), v(14.8), u(13.6), v(17.2), rad(1.25), GOLD, { zOff: 3.4, spec: 1.0 });
+        w.capsule(oc, gr, u(13.6), v(17.2), u(11.9), v(18.0), rad(0.92), GOLD, { zOff: 3.6, spec: 1.0 });
+
+        // Gleaming gold upper & lower trim rails + 3 embossed medallions
+        w.capsule(oc, gr, u(-10.0), v(5.0), u(9.8), v(5.0), rad(0.66), GOLD, { zOff: 5.0, spec: 1.0 });
+        w.capsule(oc, gr, u(-9.6), v(10.8), u(9.4), v(10.8), rad(0.62), GOLD, { zOff: 5.0, spec: 1.0 });
+        for (const mu of [-5.8, 0.0, 5.8]) {
+          w.ellipsoid(oc, gr, u(mu), v(7.9), rad(1.55), rad(1.4), GOLD, { zOff: 5.4, spec: 1.0 });
+        }
+
+        // Glowing dangling brass lantern on the LEFT front prow!
+        const lGlow = 1.08 + 0.22 * Math.sin(t * 4.2);
+        w.capsule(oc, gr, u(13.7), v(16.8), u(14.6), v(14.9), rad(0.36), GOLD, { zOff: 4.5, spec: 0.9 });
+        w.ellipsoid(oc, gr, u(14.6), v(13.6), rad(1.4), rad(1.6), GOLD_HOT, { zOff: 5.0, ao: lGlow, spec: 1.0, ramp: WHITE_RAMP_CODES });
+        w.ellipsoid(oc, gr, u(14.6), v(15.0), rad(1.3), rad(0.48), GOLD, { zOff: 5.2, spec: 1.0 });
+        w.ellipsoid(oc, gr, u(14.6), v(12.2), rad(1.3), rad(0.48), GOLD, { zOff: 5.2, spec: 1.0 });
+      }
+
+      // 3D Volumetric Resting Reindeer — FACING LEFT toward the tree!
+      function drawShadedDeer(oc, gr, t, sScale = 1.0) {
+        const w = createShadedWriter();
+        const u = (x) => -x * sScale; // mirror horizontally so reindeer faces LEFT toward tree!
+        const v = (y) => y * sScale;
+        const rad = (r) => r * sScale;
+        const nod = Math.sin(t * 1.6) * 0.35;
+
+        // 4 sculpted legs planted flat on snow with darker hooves
+        w.capsule(oc, gr, u(-3.6), v(1.0), u(-3.3), v(6.4), rad(0.95), REINDEER_COL, { zOff: 0.5 });
+        w.capsule(oc, gr, u(2.8), v(1.0), u(2.8), v(6.6), rad(0.95), REINDEER_COL, { zOff: 0.5 });
+        w.capsule(oc, gr, u(-2.3), v(1.0), u(-2.1), v(6.4), rad(0.85), [0.58, 0.37, 0.20], { zOff: -0.5 });
+        w.capsule(oc, gr, u(3.9), v(1.0), u(3.8), v(6.6), rad(0.85), [0.58, 0.37, 0.20], { zOff: -0.5 });
+        for (const hu of [-3.6, -2.3, 2.8, 3.9]) {
+          w.ellipsoid(oc, gr, u(hu), v(0.9), rad(1.05), rad(0.78), HOOF_COL, { zOff: 0.9, spec: 0.4 });
+        }
+
+        // Sleek muscular chestnut torso + cute fluffy white tail (on right side toward sleigh)
+        w.ellipsoid(oc, gr, u(0.0), v(7.2), rad(5.8), rad(2.7), REINDEER_COL, { zOff: 1.0 });
+        w.ellipsoid(oc, gr, u(-5.6), v(8.6), rad(1.35), rad(1.05), WHITE, { zOff: 1.2, fluff: true, ramp: WHITE_RAMP_CODES, ao: 1.15 });
+
+        // Festive red & gold harness strap + collar bell
+        w.capsule(oc, gr, u(1.6), v(5.4), u(2.8), v(9.8), rad(0.78), RED, { zOff: 3.4, spec: 0.5 });
+        w.ellipsoid(oc, gr, u(3.2), v(8.2), rad(0.9), rad(0.9), GOLD, { zOff: 4.5, spec: 1.0 });
+
+        // Proud arched neck + sculpted head facing LEFT toward the tree
+        const headV = 11.8 + nod;
+        w.capsule(oc, gr, u(3.6), v(8.2), u(5.8), v(headV), rad(1.75), REINDEER_COL, { zOff: 1.8 });
+        w.ellipsoid(oc, gr, u(7.0), v(headV), rad(2.2), rad(1.45), REINDEER_COL, { zOff: 2.2 });
+        w.ellipsoid(oc, gr, u(5.4), v(headV + 1.5), rad(0.62), rad(1.05), REINDEER_COL, { zOff: 2.0 });
+        w.put3D(Math.round(gr - v(headV + 0.4)), Math.round(oc + u(7.1) * ASPECT), 5.0, 0.15, 0.15, 0.2, SHADE_CODES, 1, 0.9, 0, "o".charCodeAt(0));
+
+        // Rudolph's glowing pulsing 3D red nose facing LEFT!
+        const pulse = 1.18 + 0.35 * Math.sin(t * 3.8);
+        w.ellipsoid(oc, gr, u(9.2), v(headV - 0.1), rad(0.98), rad(0.92), RED, { zOff: 3.6, ao: pulse, spec: 1.0 });
+
+        // Branching golden-tan antlers
+        w.capsule(oc, gr, u(5.8), v(headV + 1.4), u(4.4), v(headV + 4.8), rad(0.46), ANTLER_COL, { zOff: 1.5, spec: 0.4 });
+        w.capsule(oc, gr, u(5.0), v(headV + 3.0), u(6.4), v(headV + 4.6), rad(0.40), ANTLER_COL, { zOff: 1.5 });
+        w.capsule(oc, gr, u(6.2), v(headV + 1.4), u(7.4), v(headV + 4.4), rad(0.44), ANTLER_COL, { zOff: 2.4, spec: 0.4 });
+        w.capsule(oc, gr, u(7.0), v(headV + 2.9), u(8.6), v(headV + 4.1), rad(0.38), ANTLER_COL, { zOff: 2.4 });
+      }
+
+      function drawLandingFinale(t) {
+        if (t < T_LAND_START) return;
+
+        const groundRow = 101; // snowy ground line matching tree presents base
+        const center = Math.floor(COLS * 0.5);
+        const treeRightEdge = center + 40;
+
+        // Fit ALL THREE cleanly inside the right side with ZERO clipping:
+        // [Tree]   [BIG Santa waving!]   [Resting Reindeer <-] --rein-- [FULL Grand Sleigh <-]
+        const availW = Math.max(84, COLS - treeRightEdge - 3);
+        const sScale = clip(availW / 122, 0.72, 1.0);
+
+        const santaFinalC = Math.round(treeRightEdge + 22);
+        const deerHalfW = Math.ceil(9.5 * ASPECT * sScale);
+        const sleighLeftHalf = Math.ceil(15.5 * ASPECT * sScale);
+        const sleighRightHalf = Math.ceil(14.5 * ASPECT * sScale);
+
+        // Anchor sleigh cleanly inside the right screen margin so the FULL sleigh is always visible!
+        const sleighC = COLS - sleighRightHalf - 3;
+        const deerC = sleighC - sleighLeftHalf - deerHalfW - 4;
+        const showDeer = deerC - deerHalfW > santaFinalC + 14;
+
+        // Descent from OFF-SCREEN RIGHT SIDE (facing LEFT toward the tree!)
+        const landed = t >= T_LAND_TOUCH;
+        const landP = clip((t - T_LAND_START) / (T_LAND_TOUCH - T_LAND_START), 0, 1);
+        const easeOut = 1 - Math.pow(1 - landP, 2.3);
+
+        const startSleighC = COLS + 40;
+        const startGroundR = 30;
+        const curSleighC = landed ? sleighC : Math.round(startSleighC + (sleighC - startSleighC) * easeOut);
+        const curSleighG = landed ? groundRow : Math.round(startGroundR + (groundRow - startGroundR) * easeOut);
+
+        // Billowing white snow spray & gold sparkles spraying forward-left on touchdown
+        if (t >= T_LAND_TOUCH - 0.20 && t < T_LAND_TOUCH + 2.8) {
+          const dustAge = Math.max(0, t - (T_LAND_TOUCH - 0.20));
+          const fade = clip(1 - dustAge / 2.95, 0, 1);
+          for (let i = 0; i < 48; i++) {
+            const dir = i % 3 === 0 ? 1 : -1;
+            const spread = (i % 19) * 2.0 + dustAge * (10 + (i % 5) * 3.0);
+            const px = Math.round((showDeer ? deerC : sleighC) + dir * spread);
+            const py = Math.round(groundRow - Math.sin(Math.min(1, dustAge / 1.5) * Math.PI) * (1.5 + (i % 4)) - (i % 2));
+            if (px >= 0 && px < COLS && py >= 0 && py < ROWS) {
+              const isGold = i % 4 === 0;
+              const ch = isGold ? chStar : (fade > 0.55 ? chPlus : chDot);
+              const col = isGold ? GOLD_HOT : WHITE;
+              put(py, px, ch, col[0], col[1], col[2], fade * 0.88, LIGHT);
+            }
+          }
+        }
+
+        // Golden sparkle descent trail sweeping from the upper-right sky behind the sleigh
+        if (!landed) {
+          for (let i = 0; i < 30; i++) {
+            const dist = 4 + i * 2.6;
+            const tx = Math.round(curSleighC + sleighRightHalf + dist * 0.8);
+            const ty = Math.round(curSleighG - 14 - dist * 0.45 + Math.sin(t * 4 + i) * 1.4);
+            if (tx >= 0 && tx < COLS && ty >= 0 && ty < ROWS && charBuf[ty * COLS + tx] === 0) {
+              const fade = clip(1 - i / 32, 0.15, 0.80);
+              put(ty, tx, i % 2 === 0 ? chStar : chDot, GOLD_HOT[0], GOLD_HOT[1], GOLD_HOT[2], fade, LIGHT);
+            }
+          }
+        }
+
+        // 1. Draw FULL 3D grand sleigh facing LEFT toward the tree (Santa seated inside until T_SANTA_STEP)
+        const santaSteppedOut = t >= T_SANTA_STEP;
+        drawShadedSleigh(curSleighC, curSleighG, !santaSteppedOut, t, sScale);
+
+        // 2. Resting reindeer facing LEFT in front of the sleigh + continuous golden harness rein
+        if (showDeer) {
+          const curDeerC = landed ? deerC : curSleighC - sleighLeftHalf - deerHalfW - 4;
+          const curDeerG = landed ? groundRow : curSleighG;
+          const sleighProwC = Math.round(curSleighC - 13.6 * sScale * ASPECT);
+          const sleighProwR = Math.round(curSleighG - 13.6 * sScale);
+          const deerRearC = Math.round(curDeerC + 1.5 * sScale * ASPECT);
+          const deerRearR = Math.round(curDeerG - 8.2 * sScale);
+          drawLine(sleighProwR, sleighProwC, deerRearR, deerRearC, "-".charCodeAt(0), GOLD, 0.92, TINSEL);
+          drawShadedDeer(curDeerC, curDeerG, t, sScale);
+        }
+
+        // 3. BIG 46-row 3D standing Santa steps out & walks next to the tree!
+        if (santaSteppedOut) {
+          const walkP = clip((t - T_SANTA_STEP) / 1.8, 0, 1);
+          const walkEase = 1 - Math.pow(1 - walkP, 2);
+          const santaStartC = Math.min(sleighC - 8, santaFinalC + 34);
+          const curSantaC = Math.round(santaStartC + (santaFinalC - santaStartC) * walkEase);
+          const stepBob = walkP < 1 ? Math.round(Math.abs(Math.sin(t * 9)) * 1.2) : 0;
+          drawShadedSanta(curSantaC, groundRow - stepBob, t);
+
+          // 4. BIG, BOLD 3-line framed speech bubble: "MERRY / CHRISTMAS / FRIEND!" above Santa!
+          if (t >= T_SANTA_SPEAK) {
+            const innerW = Math.max(BUB_LINE1.width, BUB_LINE2.width, BUB_LINE3.width) + 4;
+            const bubW = innerW + 2;
+            const bubH = 21; // top border + pad + 5 + gap + 5 + gap + 5 + pad + bottom border
+            const bubX = clip(curSantaC - Math.floor(bubW * 0.42), treeRightEdge - 6, COLS - bubW - 2);
+            const bubY = 30; // sits cleanly right above Santa's hat & well below the sky banner!
+
+            const len1 = BUB_LINE1.length;
+            const len2 = BUB_LINE2.length;
+            const len3 = BUB_LINE3.length;
+            const totalChars = len1 + len2 + len3;
+            const shown = Math.min(totalChars, Math.floor((t - T_SANTA_SPEAK) * 14));
+
+            // Clear bubble background for crisp legibility
+            for (let r = bubY; r < bubY + bubH; r++) {
+              for (let c = bubX; c < bubX + bubW; c++) {
+                if (r >= 0 && r < ROWS && c >= 0 && c < COLS) {
+                  const idx = r * COLS + c;
+                  charBuf[idx] = 0;
+                  colR[idx] = 0; colG[idx] = 0; colB[idx] = 0;
+                }
+              }
+            }
+
+            // Bold ornate gold double-accent border
+            for (let c = 1; c < bubW - 1; c++) {
+              put(bubY, bubX + c, "=".charCodeAt(0), GOLD[0], GOLD[1], GOLD[2], 1.0, LIGHT);
+              put(bubY + bubH - 1, bubX + c, "=".charCodeAt(0), GOLD[0], GOLD[1], GOLD[2], 1.0, LIGHT);
+            }
+            for (let r = 1; r < bubH - 1; r++) {
+              put(bubY + r, bubX, "|".charCodeAt(0), GOLD[0], GOLD[1], GOLD[2], 1.0, LIGHT);
+              put(bubY + r, bubX + bubW - 1, "|".charCodeAt(0), GOLD[0], GOLD[1], GOLD[2], 1.0, LIGHT);
+            }
+            put(bubY, bubX, chStar, GOLD_HOT[0], GOLD_HOT[1], GOLD_HOT[2], 1.15, LIGHT);
+            put(bubY, bubX + bubW - 1, chStar, GOLD_HOT[0], GOLD_HOT[1], GOLD_HOT[2], 1.15, LIGHT);
+            put(bubY + bubH - 1, bubX, chStar, GOLD_HOT[0], GOLD_HOT[1], GOLD_HOT[2], 1.15, LIGHT);
+            put(bubY + bubH - 1, bubX + bubW - 1, chStar, GOLD_HOT[0], GOLD_HOT[1], GOLD_HOT[2], 1.15, LIGHT);
+
+            // Clean speech pointer tail aiming straight down at Santa's hat
+            const tailC = clip(curSantaC + 2, bubX + 5, bubX + bubW - 6);
+            put(bubY + bubH, tailC - 1, "\\".charCodeAt(0), GOLD[0], GOLD[1], GOLD[2], 1.0, LIGHT);
+            put(bubY + bubH, tailC + 1, "/".charCodeAt(0), GOLD[0], GOLD[1], GOLD[2], 1.0, LIGHT);
+            put(bubY + bubH + 1, tailC, "v".charCodeAt(0), GOLD[0], GOLD[1], GOLD[2], 1.0, LIGHT);
+
+            // Line 1 (bright red)
+            const mOffX = bubX + 1 + Math.floor((innerW - BUB_LINE1.width) * 0.5);
+            const mOffY = bubY + 2;
+            const shown1 = Math.min(len1, shown);
+            const cut1 = shown1 >= len1 ? BUB_LINE1.width : Math.floor((shown1 / len1) * BUB_LINE1.width);
+            for (let r = 0; r < 5; r++) {
+              const line = BUB_LINE1.rows[r];
+              for (let c = 0; c < cut1; c++) {
+                if (line[c] === "#") {
+                  const sh = 0.92 + 0.16 * Math.sin(t * 4.5 - c * 0.25);
+                  const col = sh > 1.04 ? GOLD_HOT : RED;
+                  put(mOffY + r, mOffX + c, "#".charCodeAt(0), col[0], col[1], col[2], sh, LIGHT);
+                }
+              }
+            }
+
+            // Line 2 (festive green + gold shimmer)
+            if (shown > len1) {
+              const cOffX = bubX + 1 + Math.floor((innerW - BUB_LINE2.width) * 0.5);
+              const cOffY = bubY + 8;
+              const shown2 = Math.min(len2, shown - len1);
+              const cut2 = shown2 >= len2 ? BUB_LINE2.width : Math.floor((shown2 / len2) * BUB_LINE2.width);
+              for (let r = 0; r < 5; r++) {
+                const line = BUB_LINE2.rows[r];
+                for (let c = 0; c < cut2; c++) {
+                  if (line[c] === "#") {
+                    const sh = 0.92 + 0.16 * Math.sin(t * 4.5 - c * 0.20);
+                    const col = sh > 1.04 ? GOLD_HOT : GREEN_BOX;
+                    put(cOffY + r, cOffX + c, "#".charCodeAt(0), col[0], col[1], col[2], sh, LIGHT);
+                  }
+                }
+              }
+            }
+
+            // Line 3 (warm gleaming gold/white, red '!' if present)
+            if (shown > len1 + len2) {
+              const fOffX = bubX + 1 + Math.floor((innerW - BUB_LINE3.width) * 0.5);
+              const fOffY = bubY + 14;
+              const shown3 = Math.min(len3, shown - len1 - len2);
+              const cut3 = shown3 >= len3 ? BUB_LINE3.width : Math.floor((shown3 / len3) * BUB_LINE3.width);
+              const endsWithBang = BUB_LINE3.text.endsWith("!");
+              for (let r = 0; r < 5; r++) {
+                const line = BUB_LINE3.rows[r];
+                for (let c = 0; c < cut3; c++) {
+                  if (line[c] === "#") {
+                    const isBang = endsWithBang && c >= BUB_LINE3.width - 1;
+                    const sh = 0.92 + 0.16 * Math.sin(t * 4.8 - c * 0.22);
+                    const col = isBang ? RED : (sh > 1.03 ? WHITE : GOLD_HOT);
+                    put(fOffY + r, fOffX + c, "#".charCodeAt(0), col[0], col[1], col[2], sh, LIGHT);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Normalized key light direction
+      const lLen = Math.hypot(0.45, 0.55, 0.70);
+      const lx = 0.45 / lLen, ly = 0.55 / lLen, lz = 0.70 / lLen;
+
+      const tree = buildTree();
+      const ambient = buildAmbient();
+      const chDot = ".".charCodeAt(0), chCol = ":".charCodeAt(0), chPlus = "+".charCodeAt(0), chStar = "*".charCodeAt(0);
+
+      const canvas = document.getElementById("canvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const glowCanvas = document.createElement("canvas");
+      const gCtx = glowCanvas.getContext("2d");
+
+      const MONO_FONT = getComputedStyle(document.body).getPropertyValue("--mono") || "Consolas, Menlo, monospace";
+      let ASCII_FONT = `15px ${MONO_FONT}`;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        VIEW_W = vw;
+        VIEW_H = vh;
+
+        // Keep ROWS fixed at 74 so the tree always fits top-to-bottom crisply,
+        // and expand COLS across the entire screen width with zero black bars.
+        const scale = vh / (ROWS * BASE_CH);
+        CELL_H = BASE_CH * scale;
+        CELL_W = BASE_CW * scale;
+        COLS = Math.max(76, Math.ceil(vw / CELL_W));
+        CELLS = COLS * ROWS;
+
+        charBuf = new Uint8Array(CELLS);
+        colR = new Float32Array(CELLS);
+        colG = new Float32Array(CELLS);
+        colB = new Float32Array(CELLS);
+        zBuf = new Float32Array(CELLS);
+        kindBuf = new Uint8Array(CELLS);
+
+        canvas.width = Math.floor(vw * dpr);
+        canvas.height = Math.floor(vh * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        glowCanvas.width = Math.max(1, Math.ceil(vw / 4));
+        glowCanvas.height = Math.max(1, Math.ceil(vh / 4));
+
+        const fontPx = Math.max(8, Math.round(15.5 * scale));
+        ASCII_FONT = `${fontPx}px ${MONO_FONT}`;
+      }
+
+      function renderFrame(t) {
+        charBuf.fill(0);
+        colR.fill(0);
+        colG.fill(0);
+        colB.fill(0);
+        zBuf.fill(1e9);
+        kindBuf.fill(0);
+        giftHitBoxes = [];
+        smoothAmbientGifts = [];
+        smoothSpecialGifts = [];
+
+        // 1. Twinkling sky stars across the full screen
+        for (let i = 0; i < ambient.stars.length; i++) {
+          const s = ambient.stars[i];
+          const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
+          const ch = s.big ? (tw > 0.62 ? chPlus : chDot) : (tw < 0.72 ? chDot : chStar);
+          put(Math.floor(s.v * ROWS), Math.floor(s.u * COLS), ch, 0.78, 0.84, 0.98, tw * 0.62);
+        }
+
+        // 2. Perspective ground snow across full width (soft bright winter sheen)
+        if (t > 0.25) {
+          const gf = smooth(t - 0.25, 0.8);
+          const horizon = Math.floor(ROWS * 0.56);
+          for (let r = horizon; r < ROWS; r += 2) {
+            const v = (r - horizon) / Math.max(1, ROWS - horizon);
+            const step = v > 0.30 ? 2 : 3;
+            for (let c = 0; c < COLS; c += step) {
+              const dx = (c - COLS * 0.5) / (COLS * 0.5);
+              const fade = (1 - Math.min(1, Math.abs(dx) * 0.55)) * (0.28 + 0.72 * v) * gf;
+              if (fade > 0.08) {
+                const ch = fade < 0.34 ? chDot : (fade < 0.58 ? chCol : chPlus);
+                put(r, c, ch, 0.74, 0.80, 0.94, fade * 0.78);
+              }
+            }
+          }
+        }
+
+        // 3. 3D rotating point cloud with depth bias so garland/baubles/lights never get sliced by needles
+        const ang = t * ROT_SPEED;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const { count, px, py, pz, nx, ny, nz, cr, cg, cb, kind, t0, base, phase } = tree;
+        const halfCols = COLS * 0.5;
+        const halfRows = ROWS * 0.62;
+        const scaleBase = ROWS * 0.45;
+
+        for (let i = 0; i < count; i++) {
+          const tt = t0[i];
+          if (t < tt) continue;
+
+          const x0 = px[i], y0 = py[i], z0 = pz[i];
+          const rx = x0 * ca + z0 * sa;
+          const rz = -x0 * sa + z0 * ca;
+          const dz = CAM_Z - rz;
+          if (dz < 0.4) continue;
+
+          const sc = FOCAL / dz;
+          const sx = Math.round(halfCols + rx * sc * scaleBase * ASPECT);
+          const sy = Math.round(halfRows - (y0 - CAM_Y) * sc * scaleBase);
+          if (sx < 0 || sx >= COLS || sy < 0 || sy >= ROWS) continue;
+
+          const k = kind[i];
+          // Taper depth bias near the narrow top cone so back-side decorations NEVER bleed through front needles
+          const heightFade = clip((Y1 - y0) / (Y1 - Y0) * 2.4, 0.15, 1.0);
+          let zTest = dz;
+          if (k === TINSEL) zTest -= 0.06 * heightFade;
+          else if (k === BALL) zTest -= 0.08 * heightFade;
+          else if (k === LIGHT) zTest -= 0.10 * heightFade;
+          else if (k === RIBBON) zTest -= 0.04;
+
+          const cellIdx = sy * COLS + sx;
+          if (zTest >= zBuf[cellIdx]) continue;
+          zBuf[cellIdx] = zTest;
+          kindBuf[cellIdx] = k;
+
+          const vx = nx[i] * ca + nz[i] * sa;
+          const vz = -nx[i] * sa + nz[i] * ca;
+          const vy = ny[i];
+          let diff = vx * lx + vy * ly + vz * lz;
+          if (diff < 0) diff = 0;
+
+          let lit = (0.28 + 0.82 * diff) * base[i];
+          const dt = t - tt;
+          let flash = 0;
+          if (dt < 0.40) {
+            const f = 1 - dt / 0.40;
+            flash = f * f;
+          }
+
+          let rr = cr[i], gg = cg[i], bb = cb[i];
+          let chCode = 0;
+
+          if (k === NEEDLE) {
+            // Lush, clearly readable evergreen pine backdrop behind the decorations
+            lit = clip(lit * 0.82, 0.12, 0.90);
+            const ramp = RAMPS[NEEDLE];
+            const gi = Math.max(1, Math.min(ramp.length - 1, Math.floor((lit / 0.90) * (ramp.length - 1))));
+            chCode = ramp[gi];
+          } else if (k === SNOW_TIP) {
+            lit = clip(lit * 0.90, 0.25, 0.95);
+            const ramp = RAMPS[SNOW_TIP];
+            chCode = ramp[Math.max(1, Math.min(ramp.length - 1, Math.floor(lit * (ramp.length - 1))))];
+          } else if (k === TINSEL) {
+            const shimmer = 0.85 + 0.35 * Math.sin(t * 5.0 + phase[i]);
+            lit = clip((0.68 + 0.55 * diff) * shimmer, 0.58, 1.15);
+            const ramp = RAMPS[TINSEL];
+            chCode = ramp[Math.min(ramp.length - 1, Math.floor(clip(lit, 0, 1) * (ramp.length - 1)))];
+            if (shimmer > 1.08) { rr = GOLD_HOT[0]; gg = GOLD_HOT[1]; bb = GOLD_HOT[2]; }
+          } else if (k === BALL) {
+            // Glossy specular highlight on the upper-front curve of every bauble
+            const spec = Math.pow(Math.max(0, diff), 10);
+            lit = clip(0.55 + 0.60 * diff + spec * 0.9, 0.48, 1.25);
+            if (spec > 0.38) {
+              rr = WHITE[0]; gg = WHITE[1]; bb = WHITE[2];
+              chCode = chStar;
+            } else {
+              const ramp = RAMPS[BALL];
+              chCode = ramp[Math.min(ramp.length - 1, Math.floor(clip(lit, 0, 1) * (ramp.length - 1)))];
+            }
+          } else if (k === LIGHT) {
+            const tw = 0.72 + 0.45 * Math.sin(t * 6.0 + phase[i]);
+            lit = clip(tw * 1.15, 0.48, 1.25);
+            const ramp = RAMPS[LIGHT];
+            chCode = ramp[tw > 0.95 ? 1 : (tw > 0.72 ? 0 : 2)];
+          } else if (k === RIBBON) {
+            lit = clip(0.68 + 0.45 * diff, 0.58, 1.1);
+            const ramp = RAMPS[RIBBON];
+            chCode = ramp[Math.min(ramp.length - 1, Math.floor(clip(lit, 0, 1) * (ramp.length - 1)))];
+          } else {
+            // Wrapped gift box body & trunk (smooth, solid shading)
+            lit = clip(0.32 + 0.68 * lit, 0.32, 0.96);
+            const ramp = RAMPS[GIFT];
+            chCode = ramp[Math.max(1, Math.min(ramp.length - 1, Math.floor(lit * (ramp.length - 1))))];
+          }
+
+          const mixW = flash * 0.78;
+          const invW = 1 - mixW;
+          const gain = clip(lit + flash * 0.45, 0, 1.1);
+          colR[cellIdx] = clip((rr * invW + mixW) * gain, 0, 1);
+          colG[cellIdx] = clip((gg * invW + mixW) * gain, 0, 1);
+          colB[cellIdx] = clip((bb * invW + mixW) * gain, 0, 1);
+          charBuf[cellIdx] = chCode;
+        }
+
+        // 4. Falling snow across full screen
+        for (let i = 0; i < ambient.snow.length; i++) {
+          const s = ambient.snow[i];
+          const r = Math.floor((((s.v + t * s.vy) % 1) + 1) % 1 * ROWS);
+          const swayU = (Math.sin(t * s.sway + s.phase) * 2.2) / COLS;
+          const c = Math.floor((((s.u + swayU) % 1) + 1) % 1 * COLS);
+          if (charBuf[r * COLS + c] === 0) {
+            put(r, c, s.bright > 0.7 ? chStar : chDot, WHITE[0], WHITE[1], WHITE[2], s.bright * 0.62);
+          }
+        }
+
+        // 5. Star on top
+        if (t > T_STAR) {
+          const on = smooth(t - T_STAR, 0.5);
+          const f = clip(1 - (t - T_STAR) / 1.0, 0, 1);
+          const flash = f * f;
+          const [tx, ty] = projectPoint(0, Y1 + 0.15, 0);
+          drawStar(Math.round(tx), Math.round(ty), (2.5 + 2.6 * on) * (1 + 0.05 * Math.sin(t * 4)), t, on, flash);
+        }
+
+        // 6. Santa flies across sky, releases the big banner at center, and drops gifts
+        drawSantaSleigh(t);
+
+        // 7. Landing finale: detailed sleigh lands next to the tree & full-body Santa says "Merry Christmas!"
+        drawLandingFinale(t);
+
+        // Background
+        ctx.fillStyle = "#06080e";
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+        // Draw background + tree needles first (base layer)
+        const offsetX = (VIEW_W - COLS * CELL_W) * 0.5;
+        ctx.font = ASCII_FONT;
+        for (let r = 0; r < ROWS; r++) {
+          const pyPos = r * CELL_H + CELL_H * 0.5;
+          const rowOff = r * COLS;
+          for (let c = 0; c < COLS; c++) {
+            const i = rowOff + c;
+            const code = charBuf[i];
+            if (code === 0) continue;
+            const k = kindBuf[i];
+            if (k === TINSEL || k === BALL || k === LIGHT) continue; // draw decorations after bloom base
+            const rr = (colR[i] * 255) | 0;
+            const gg = (colG[i] * 255) | 0;
+            const bb = (colB[i] * 255) | 0;
+            ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
+            ctx.fillText(String.fromCharCode(code), offsetX + c * CELL_W + CELL_W * 0.5, pyPos);
+          }
+        }
+
+        // Draw decorations (garland, baubles, fairy lights, star, message) crisp on top
+        for (let r = 0; r < ROWS; r++) {
+          const pyPos = r * CELL_H + CELL_H * 0.5;
+          const rowOff = r * COLS;
+          for (let c = 0; c < COLS; c++) {
+            const i = rowOff + c;
+            const code = charBuf[i];
+            if (code === 0) continue;
+            const k = kindBuf[i];
+            if (k !== TINSEL && k !== BALL && k !== LIGHT) continue;
+            const rr = (colR[i] * 255) | 0;
+            const gg = (colG[i] * 255) | 0;
+            const bb = (colB[i] * 255) | 0;
+            ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
+            ctx.fillText(String.fromCharCode(code), offsetX + c * CELL_W + CELL_W * 0.5, pyPos);
+          }
+        }
+
+        // Draw smooth sub-cell falling & landed interactive gifts crisply on top
+        renderSmoothGiftsOnCanvas(t);
+
+        // Soft bloom pass focused on bright lights, star, and gold garland
+        gCtx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
+        gCtx.drawImage(canvas, 0, 0, glowCanvas.width, glowCanvas.height);
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        ctx.globalAlpha = 0.28;
+        ctx.filter = "blur(6px)";
+        ctx.drawImage(glowCanvas, 0, 0, VIEW_W, VIEW_H);
+        ctx.restore();
+        ctx.textAlign = "center";
+      }
+
+      // Controls & animation loop (30 fps cap matching the original)
+      const btnPause = document.getElementById("btnPause");
+      const btnRestart = document.getElementById("btnRestart");
+      const btnShot = document.getElementById("btnShot");
+      const btnMusic = document.getElementById("btnMusic");
+      const bgMusic = document.getElementById("bgMusic");
+      bgMusic.loop = true;
+      bgMusic.volume = 0.65;
+
+      let musicMuted = false;
+
+      function updateMusicBtn() {
+        if (bgMusic.paused || bgMusic.muted) {
+          btnMusic.textContent = "♪ Play Music";
+        } else {
+          btnMusic.textContent = "♪ Mute";
+        }
+      }
+
+      function tryStartMusic() {
+        if (musicMuted) return;
+        bgMusic.play().then(updateMusicBtn).catch(updateMusicBtn);
+      }
+
+      function toggleMusic() {
+        if (bgMusic.paused) {
+          musicMuted = false;
+          bgMusic.muted = false;
+          bgMusic.play().then(updateMusicBtn).catch(updateMusicBtn);
+        } else {
+          musicMuted = true;
+          bgMusic.pause();
+          updateMusicBtn();
+        }
+      }
+
+      btnMusic.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleMusic();
+      });
+
+      const startOverlay = document.getElementById("startOverlay");
+      const params = new URLSearchParams(location.search);
+      const hasPresetTime = params.has("t");
+      let simTime = parseFloat(params.get("t")) || 0;
+      let started = hasPresetTime;
+      let paused = params.get("pause") === "1" || !started;
+      let lastTs = 0;
+      let accum = 0;
+      const STEP = 1 / 60;
+
+      if (started) {
+        startOverlay.classList.add("hidden");
+        tryStartMusic();
+      }
+
+      function startExperience() {
+        if (started) return;
+        started = true;
+        paused = false;
+        btnPause.textContent = "Pause";
+        startOverlay.classList.add("hidden");
+        musicMuted = false;
+        bgMusic.muted = false;
+        bgMusic.currentTime = 0;
+        bgMusic.play().then(updateMusicBtn).catch(updateMusicBtn);
+      }
+
+      startOverlay.addEventListener("click", (e) => {
+        e.stopPropagation();
+        startExperience();
+      });
+
+      const unlockAudio = () => {
+        if (started && !musicMuted && bgMusic.paused) tryStartMusic();
+      };
+      window.addEventListener("pointerdown", unlockAudio, { passive: true });
+      window.addEventListener("keydown", unlockAudio, { passive: true });
+
+      function setPaused(val) {
+        paused = val;
+        btnPause.textContent = paused ? "Resume" : "Pause";
+      }
+
+      function restart() {
+        simTime = 0;
+        openedGifts.clear();
+        giftOpenTime.clear();
+        hoveredGiftIdx = -1;
+        closeGiftModal();
+        renderFrame(simTime);
+      }
+
+      // Interactive gift message modal
+      const giftModal = document.getElementById("giftModal");
+      const giftClose = document.getElementById("giftClose");
+      const giftTitle = document.getElementById("giftTitle");
+      const giftMessage = document.getElementById("giftMessage");
+
+      function openGiftModal(idx) {
+        const data = FRIEND_GIFT_MESSAGES[idx % FRIEND_GIFT_MESSAGES.length];
+        openedGifts.add(idx);
+        giftOpenTime.set(idx, simTime);
+        giftTitle.textContent = data.title;
+        giftMessage.textContent = data.message;
+        giftModal.classList.add("open");
+        renderFrame(simTime);
+      }
+
+      function closeGiftModal() {
+        giftModal.classList.remove("open");
+      }
+
+      giftClose.addEventListener("click", closeGiftModal);
+      giftModal.addEventListener("click", (e) => {
+        if (e.target === giftModal) closeGiftModal();
+      });
+
+      function findGiftAt(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        for (let i = giftHitBoxes.length - 1; i >= 0; i--) {
+          const b = giftHitBoxes[i];
+          if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1) return b.idx;
+        }
+        return -1;
+      }
+
+      canvas.addEventListener("mousemove", (e) => {
+        const hit = findGiftAt(e.clientX, e.clientY);
+        if (hit !== hoveredGiftIdx) {
+          hoveredGiftIdx = hit;
+          canvas.style.cursor = hit >= 0 ? "pointer" : "default";
+          if (paused) renderFrame(simTime);
+        }
+      });
+
+      canvas.addEventListener("click", (e) => {
+        const hit = findGiftAt(e.clientX, e.clientY);
+        if (hit >= 0) openGiftModal(hit);
+      });
+
+      function screenshot() {
+        const a = document.createElement("a");
+        a.download = `christmas_tree_${Date.now()}.png`;
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+      }
+
+      btnPause.addEventListener("click", () => setPaused(!paused));
+      btnRestart.addEventListener("click", restart);
+      btnShot.addEventListener("click", screenshot);
+
+      window.addEventListener("keydown", (e) => {
+        if (!started) {
+          if (e.code === "Space" || e.code === "Enter") {
+            e.preventDefault();
+            startExperience();
+          }
+          return;
+        }
+        if (e.key === "Escape") closeGiftModal();
+        else if (e.code === "Space") { e.preventDefault(); setPaused(!paused); }
+        else if (e.key === "r" || e.key === "R") restart();
+        else if (e.key === "s" || e.key === "S") screenshot();
+        else if (e.key === "m" || e.key === "M") toggleMusic();
+      });
+
+      window.addEventListener("resize", () => {
+        resize();
+        renderFrame(simTime);
+      });
+
+      resize();
+      setPaused(paused);
+      renderFrame(simTime);
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min((ts - lastTs) / 1000, 0.1);
+        lastTs = ts;
+
+        if (!paused) {
+          accum += dt;
+          if (accum >= STEP) {
+            const advance = accum;
+            accum = 0;
+            simTime += advance;
+            renderFrame(simTime);
+          }
+        }
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+
+</html>
