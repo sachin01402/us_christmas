@@ -22,24 +22,28 @@
 
     html,
     body {
-      width: 100vw;
+      position: fixed;
+      inset: 0;
+      width: 100%;
       height: 100vh;
+      height: 100dvh;
       background: var(--bg);
       color: #d6dce8;
       font-family: var(--mono);
       overflow: hidden;
+      touch-action: manipulation;
     }
 
     canvas {
       display: block;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
     }
 
     .controls {
       position: fixed;
-      top: 14px;
-      left: 14px;
+      top: 12px;
+      left: 12px;
       display: flex;
       gap: 6px;
       opacity: 0;
@@ -53,7 +57,7 @@
     }
 
     .btn {
-      background: rgba(12, 16, 26, 0.82);
+      background: rgba(12, 16, 26, 0.80);
       color: #c5cee0;
       border: 1px solid #263147;
       border-radius: 5px;
@@ -62,11 +66,31 @@
       padding: 5px 10px;
       cursor: pointer;
       backdrop-filter: blur(6px);
+      white-space: nowrap;
     }
 
     .btn:hover {
       border-color: var(--accent);
       color: #fff;
+    }
+
+    /* Compact icon-only corner bar on short / touch screens so it never covers the banner */
+    @media (max-height: 560px), (hover: none) {
+      .controls {
+        top: 6px;
+        left: 6px;
+        gap: 4px;
+        opacity: 0.72;
+      }
+
+      .btn {
+        font-size: 11px;
+        padding: 3px 7px;
+      }
+
+      .btn .lbl {
+        display: none;
+      }
     }
 
     /* Festive ASCII-styled modal card for opened presents */
@@ -245,10 +269,11 @@
     </div>
   </div>
   <div class="controls">
-    <button class="btn" id="btnPause" title="Space">Pause</button>
-    <button class="btn" id="btnRestart" title="R">Restart</button>
-    <button class="btn" id="btnShot" title="S">Screenshot</button>
-    <button class="btn" id="btnMusic" title="M">♪ Music</button>
+    <button class="btn" id="btnPause" title="Space">⏸<span class="lbl"> Pause</span></button>
+    <button class="btn" id="btnRestart" title="R">↻<span class="lbl"> Restart</span></button>
+    <button class="btn" id="btnShot" title="S">📷<span class="lbl"> Screenshot</span></button>
+    <button class="btn" id="btnMusic" title="M">♪<span class="lbl"> Music</span></button>
+    <button class="btn" id="btnFull" title="F">⛶<span class="lbl"> Full</span></button>
   </div>
   <audio id="bgMusic" src="mixkit-holidays-2-691.mp3" loop preload="auto"></audio>
   <canvas id="canvas"></canvas>
@@ -2143,17 +2168,20 @@
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        VIEW_W = vw;
-        VIEW_H = vh;
+        const vv = window.visualViewport;
+        const vw = Math.max(1, Math.floor(vv ? vv.width : window.innerWidth));
+        const vh = Math.max(1, Math.floor(vv ? vv.height : window.innerHeight));
 
-        // Keep ROWS fixed at 74 so the tree always fits top-to-bottom crisply,
-        // and expand COLS across the entire screen width with zero black bars.
-        const scale = vh / (ROWS * BASE_CH);
+        // Render in a crisp logical coordinate space (>= 860 tall) matching the screen's aspect ratio,
+        // then scale seamlessly to the exact visible viewport so NOTHING is ever cut off on mobile!
+        const aspectRatio = vw / vh;
+        VIEW_H = Math.max(vh, 860);
+        VIEW_W = Math.round(VIEW_H * aspectRatio);
+
+        const scale = VIEW_H / (ROWS * BASE_CH);
         CELL_H = BASE_CH * scale;
         CELL_W = BASE_CW * scale;
-        COLS = Math.max(76, Math.ceil(vw / CELL_W));
+        COLS = Math.max(76, Math.ceil(VIEW_W / CELL_W));
         CELLS = COLS * ROWS;
 
         charBuf = new Uint8Array(CELLS);
@@ -2165,14 +2193,16 @@
 
         canvas.width = Math.floor(vw * dpr);
         canvas.height = Math.floor(vh * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const scaleX = canvas.width / VIEW_W;
+        const scaleY = canvas.height / VIEW_H;
+        ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
         glowCanvas.width = Math.max(1, Math.ceil(vw / 4));
         glowCanvas.height = Math.max(1, Math.ceil(vh / 4));
 
-        const fontPx = Math.max(8, Math.round(15.5 * scale));
+        const fontPx = Math.max(4, Math.round(15.5 * scale));
         ASCII_FONT = `${fontPx}px ${MONO_FONT}`;
       }
 
@@ -2407,6 +2437,7 @@
       const btnRestart = document.getElementById("btnRestart");
       const btnShot = document.getElementById("btnShot");
       const btnMusic = document.getElementById("btnMusic");
+      const btnFull = document.getElementById("btnFull");
       const bgMusic = document.getElementById("bgMusic");
       bgMusic.loop = true;
       bgMusic.volume = 0.65;
@@ -2415,9 +2446,9 @@
 
       function updateMusicBtn() {
         if (bgMusic.paused || bgMusic.muted) {
-          btnMusic.textContent = "♪ Play Music";
+          btnMusic.innerHTML = '♪<span class="lbl"> Play</span>';
         } else {
-          btnMusic.textContent = "♪ Mute";
+          btnMusic.innerHTML = '♪<span class="lbl"> Mute</span>';
         }
       }
 
@@ -2462,7 +2493,7 @@
         if (started) return;
         started = true;
         paused = false;
-        btnPause.textContent = "Pause";
+        btnPause.innerHTML = '⏸<span class="lbl"> Pause</span>';
         startOverlay.classList.add("hidden");
         musicMuted = false;
         bgMusic.muted = false;
@@ -2483,7 +2514,7 @@
 
       function setPaused(val) {
         paused = val;
-        btnPause.textContent = paused ? "Resume" : "Pause";
+        btnPause.innerHTML = paused ? '▶<span class="lbl"> Resume</span>' : '⏸<span class="lbl"> Pause</span>';
       }
 
       function restart() {
@@ -2522,8 +2553,9 @@
 
       function findGiftAt(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
-        const x = clientX - rect.left;
-        const y = clientY - rect.top;
+        if (!rect.width || !rect.height) return -1;
+        const x = ((clientX - rect.left) / rect.width) * VIEW_W;
+        const y = ((clientY - rect.top) / rect.height) * VIEW_H;
         for (let i = giftHitBoxes.length - 1; i >= 0; i--) {
           const b = giftHitBoxes[i];
           if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1) return b.idx;
@@ -2552,9 +2584,21 @@
         a.click();
       }
 
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+
       btnPause.addEventListener("click", () => setPaused(!paused));
       btnRestart.addEventListener("click", restart);
       btnShot.addEventListener("click", screenshot);
+      btnFull.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleFullscreen();
+      });
 
       window.addEventListener("keydown", (e) => {
         if (!started) {
@@ -2569,12 +2613,18 @@
         else if (e.key === "r" || e.key === "R") restart();
         else if (e.key === "s" || e.key === "S") screenshot();
         else if (e.key === "m" || e.key === "M") toggleMusic();
+        else if (e.key === "f" || e.key === "F") toggleFullscreen();
       });
 
-      window.addEventListener("resize", () => {
+      const handleResize = () => {
         resize();
         renderFrame(simTime);
-      });
+      };
+      window.addEventListener("resize", handleResize);
+      window.addEventListener("orientationchange", () => setTimeout(handleResize, 120));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", handleResize);
+      }
 
       resize();
       setPaused(paused);

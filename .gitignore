@@ -1,0 +1,6 @@
+# Reference recording and local extras
+Screen Recording *.mp4
+*.pyc
+__pycache__/
+.DS_Store
+Thumbs.db
